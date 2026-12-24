@@ -127,6 +127,9 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         auto pfnTerminalTaskbarProgressChanged = [this] { _terminalTaskbarProgressChanged(); };
         _terminal->TaskbarProgressChangedCallback(pfnTerminalTaskbarProgressChanged);
 
+        _terminal->ProgramStatusChangedCallback([this] { _queueProgramStatusChanged(); });
+        _terminal->EnableProgramStatus(true);
+
         auto pfnShowWindowChanged = [this](auto&& PH1) { _terminalShowWindowChanged(std::forward<decltype(PH1)>(PH1)); };
         _terminal->SetShowWindowCallback(pfnShowWindowChanged);
 
@@ -249,6 +252,8 @@ namespace winrt::Microsoft::Terminal::Control::implementation
                     core->ScrollPositionChanged.raise(*core, update);
                 }
             });
+
+        _setupProgramStatusNotifier();
     }
 
     // Safely disconnects event handlers from the connection and closes it. This is necessary because
@@ -287,11 +292,13 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         const auto shared = _shared.lock();
         shared->outputIdle.reset();
         shared->updateScrollBar.reset();
+        _programStatusNotifier.store(nullptr);
     }
 
     void ControlCore::AttachToNewControl()
     {
         _setupDispatcherAndCallbacks();
+        _queueProgramStatusChanged();
         const auto actualNewSize = _actualFont.GetSize();
         // Bubble this up, so our new control knows how big we want the font.
         FontSizeChanged.raise(*this, winrt::make<FontSizeChangedArgs>(actualNewSize.width, actualNewSize.height));
@@ -320,11 +327,21 @@ namespace winrt::Microsoft::Terminal::Control::implementation
 
         _closeConnection();
 
+        {
+            const auto lock = _terminal->LockForWriting();
+            _terminal->ResetProgramStatus();
+        }
+
         _connection = newConnection;
         if (_connection)
         {
             // Subscribe to the connection's disconnected event and call our connection closed handlers.
-            _connectionStateChangedRevoker = newConnection.StateChanged(winrt::auto_revoke, [this](auto&& /*s*/, auto&& /*v*/) {
+            _connectionStateChangedRevoker = newConnection.StateChanged(winrt::auto_revoke, [this](auto&& sender, auto&& /*v*/) {
+                if (sender.State() >= TerminalConnection::ConnectionState::Closed)
+                {
+                    // Connections raise this after their last output. Nothing is left that could still be working.
+                    _terminal->ProgramStatusProcessExited();
+                }
                 ConnectionStateChanged.raise(*this, nullptr);
             });
 
@@ -1877,6 +1894,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
             _midiAudio.BeginSkip();
         }
 
+        _programStatusNotifier.store(nullptr);
         _closeConnection();
     }
 

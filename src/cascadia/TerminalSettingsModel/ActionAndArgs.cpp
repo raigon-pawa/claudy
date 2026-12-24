@@ -101,6 +101,11 @@ static constexpr std::string_view OpenScratchpadKey{ "experimental.openScratchpa
 static constexpr std::string_view OpenAboutKey{ "openAbout" };
 static constexpr std::string_view QuickFixKey{ "quickFix" };
 static constexpr std::string_view OpenCWDKey{ "openCWD" };
+static constexpr std::string_view ToggleClaudeSidebarKey{ "toggleClaudeSidebar" };
+static constexpr std::string_view ToggleStatusBarKey{ "toggleStatusBar" };
+static constexpr std::string_view NextClaudeTabKey{ "nextClaudeTab" };
+static constexpr std::string_view SplitClaudeKey{ "splitClaude" };
+static constexpr std::string_view NewClaudeTabKey{ "newClaudeTab" };
 
 static constexpr std::string_view ActionKey{ "action" };
 

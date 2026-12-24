@@ -25,7 +25,7 @@ Author(s):
 #elif defined(WT_BRANDING_CANARY)
 #define __CLSID_CConsoleHandoff "A854D02A-F2FE-44A5-BB24-D03F4CF830D4"
 #else
-#define __CLSID_CConsoleHandoff "1F9F2BF5-5BC3-4F17-B0E6-912413F1F451"
+#define __CLSID_CConsoleHandoff "71C89636-40DD-4618-A5E7-F81DD68E88EB"
 #endif
 
 using namespace Microsoft::WRL;

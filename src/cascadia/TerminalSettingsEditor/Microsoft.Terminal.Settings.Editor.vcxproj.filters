@@ -39,6 +39,7 @@
   <ItemGroup>
     <Page Include="CommonResources.xaml" />
     <Page Include="GlobalAppearance.xaml" />
+    <Page Include="ClaudeCode.xaml" />
     <Page Include="ColorSchemes.xaml" />
     <Page Include="EditColorScheme.xaml" />
     <Page Include="Interaction.xaml" />

@@ -14,6 +14,16 @@ namespace TerminalApp
 
         Microsoft.Terminal.Settings.Model.Profile GetProfile();
 
+        // The status that this terminal's program reported (OSC 7501), minus any result the user has already seen.
+        // App and Message are untrusted. These members are updated and the event is raised on the UI thread.
+        Microsoft.Terminal.Control.ProgramStatusInfo ProgramStatus { get; };
+        Boolean IsProgramStatusActive { get; };
+        void AcknowledgeProgramStatus();
+        event Windows.Foundation.TypedEventHandler<Object, Object> ProgramStatusChanged;
+        // Raised after ProgramStatusChanged, if the program just finished, failed or has a (new) question for the user.
+        // It's not raised if the terminal is merely moved to another tab or window.
+        event Windows.Foundation.TypedEventHandler<Object, Object> ProgramNeedsAttention;
+
         event Windows.Foundation.TypedEventHandler<TerminalPaneContent, Object> RestartTerminalRequested;
     }
 

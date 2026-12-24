@@ -622,6 +622,14 @@ namespace winrt::TerminalApp::implementation
             proposedSize.Height += (tabRowHeight + 10) * scale;
         }
 
+        // Same comment as above, but with ClaudeStatusBar and the ClaudeSidebar next to the terminal.
+        if (!focusMode)
+        {
+            const auto claudeUiSize = TerminalPage::ClaudeUiLaunchSize(_settings.GlobalSettings());
+            proposedSize.Width += claudeUiSize.Width * scale;
+            proposedSize.Height += claudeUiSize.Height * scale;
+        }
+
         return proposedSize;
     }
 
@@ -1309,6 +1317,10 @@ namespace winrt::TerminalApp::implementation
             // doesn't take the title bar height into account, so we have to do
             // the calculation manually.
         }
+
+        // The program asked for a terminal of this size, not for a page that also has our UI in it.
+        pixelSize.Width += _root->ClaudeUiSize(true) * scale;
+        pixelSize.Height += _root->ClaudeUiSize(false) * scale;
 
         args.Width(static_cast<int32_t>(pixelSize.Width));
         args.Height(static_cast<int32_t>(pixelSize.Height));

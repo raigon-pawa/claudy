@@ -43,7 +43,8 @@
             "Windows.Terminal.Wsl",
             "Windows.Terminal.Azure",
             "Windows.Terminal.PowershellCore",
-            "Windows.Terminal.VisualStudio"
+            "Windows.Terminal.VisualStudio",
+            "Claudy.ClaudeCode"
           ]
         }
       ]
@@ -428,8 +429,10 @@
         "movePane",
         "moveTab",
         "multipleActions",
+        "newClaudeTab",
         "newTab",
         "newWindow",
+        "nextClaudeTab",
         "nextTab",
         "openAbout",
         "openCWD",
@@ -464,6 +467,7 @@
         "setMaximized",
         "setTabColor",
         "showSuggestions",
+        "splitClaude",
         "splitPane",
         "swapPane",
         "switchSelectionEndpoint",
@@ -471,12 +475,14 @@
         "tabSearch",
         "toggleAlwaysOnTop",
         "toggleBlockSelection",
+        "toggleClaudeSidebar",
         "toggleFocusMode",
         "toggleFullscreen",
         "togglePaneZoom",
         "toggleReadOnlyMode",
         "toggleShaderEffects",
         "toggleSplitOrientation",
+        "toggleStatusBar",
         "wt",
         "unbound"
       ],
@@ -2050,6 +2056,7 @@
           "description": "The name of the theme. This will be displayed in the settings UI.",
           "not": {
             "enum": [
+              "claudy",
               "light",
               "dark",
               "system"
@@ -2565,6 +2572,26 @@
           "description": "When set to true, the Terminal's tab row will display a shield icon when the Terminal is running with administrator privileges",
           "type": "boolean"
         },
+        "showStatusBar": {
+          "default": true,
+          "description": "When set to true, a status bar is shown at the bottom of the window. The \"toggleStatusBar\" action shows or hides it.",
+          "type": "boolean"
+        },
+        "showClaudeSidebar": {
+          "default": false,
+          "description": "When set to true, new windows open with the Claude sidebar visible. The \"toggleClaudeSidebar\" action shows or hides it.",
+          "type": "boolean"
+        },
+        "claudeNotifications": {
+          "default": "taskbar",
+          "description": "Controls how Claudy lets you know that Claude Code needs your attention. \"none\" does nothing, \"taskbar\" flashes the taskbar button and \"toast\" shows a Windows notification. For the latter, a copy of Claudy that isn't installed as a package registers its name and icon in the Windows registry, under HKEY_CURRENT_USER\\Software\\Classes\\AppUserModelId\\Claudy.Terminal, when it shows the first notification.",
+          "enum": [
+            "none",
+            "taskbar",
+            "toast"
+          ],
+          "type": "string"
+        },
         "showTabsFullscreen": {
           "default": false,
           "description": "When set to true, tabs remain visible in fullscreen mode. When set to false, tabs will be hidden when entering fullscreen mode.",
@@ -2601,14 +2628,15 @@
           "default": null
         },
         "theme": {
-          "default": "dark",
-          "description": "Sets the theme of the application. This value should be the name of one of the themes defined in `themes`. The Terminal also includes the themes `dark`, `light`, and `system`.",
+          "default": "claudy",
+          "description": "Sets the theme of the application. This value should be the name of one of the themes defined in `themes`. The Terminal also includes the themes `claudy`, `dark`, `light`, and `system`.",
           "anyOf": [
             {
               "type": "string"
             },
             {
               "enum": [
+                "claudy",
                 "dark",
                 "light",
                 "system"
@@ -2952,7 +2980,7 @@
           "deprecated": true
         },
         "showMarksOnScrollbar": {
-          "default": false,
+          "default": true,
           "description": "When set to true, marks added to the buffer via the addMark action will appear on the scrollbar.",
           "type": "boolean"
         },
@@ -3046,7 +3074,7 @@
           "type": "boolean"
         },
         "historySize": {
-          "default": 9001,
+          "default": 32000,
           "description": "The number of lines above the ones displayed in the window you can scroll back to.",
           "minimum": -1,
           "type": "integer"

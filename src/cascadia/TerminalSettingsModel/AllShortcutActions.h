@@ -113,7 +113,12 @@
     ON_ALL_ACTIONS(OpenScratchpad)          \
     ON_ALL_ACTIONS(OpenAbout)               \
     ON_ALL_ACTIONS(QuickFix)                \
-    ON_ALL_ACTIONS(OpenCWD)
+    ON_ALL_ACTIONS(OpenCWD)                 \
+    ON_ALL_ACTIONS(ToggleClaudeSidebar)     \
+    ON_ALL_ACTIONS(ToggleStatusBar)         \
+    ON_ALL_ACTIONS(NextClaudeTab)           \
+    ON_ALL_ACTIONS(SplitClaude)             \
+    ON_ALL_ACTIONS(NewClaudeTab)
 
 #define ALL_SHORTCUT_ACTIONS_WITH_ARGS             \
     ON_ALL_ACTIONS_WITH_ARGS(AdjustFontSize)       \

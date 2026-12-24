@@ -115,6 +115,13 @@ struct Handoff
     uint32_t show;
 };
 
+// Claudy: If the user clicks one of our toasts, Windows may launch us with this argument.
+// The instance that has shown the toast already deals with it. See ClaudeNotifier.cpp.
+static bool isLaunchedFromToast(const std::vector<winrt::hstring>& args)
+{
+    return args.size() == 2 && args[1] == L"--from-toast";
+}
+
 // Serializes all relevant parameters to a byte blob for a WM_COPYDATA message.
 // This allows us to hand off an invocation to an existing instance of the Terminal.
 static std::vector<uint8_t> serializeHandoffPayload(int nCmdShow)
@@ -323,7 +330,7 @@ void WindowEmperor::HandleCommandlineArgs(int nCmdShow)
 #elif defined(WT_BRANDING_CANARY)
     windowClassName.append(L"Windows Terminal Canary");
 #else
-    windowClassName.append(L"Windows Terminal Dev");
+    windowClassName.append(L"Claudy");
 #endif
     if (Utils::IsRunningElevated())
     {
@@ -414,7 +421,12 @@ void WindowEmperor::HandleCommandlineArgs(int nCmdShow)
             }
         }
 
-        const auto args = commandlineToArgArray(GetCommandLineW());
+        auto args = commandlineToArgArray(GetCommandLineW());
+        if (isLaunchedFromToast(args))
+        {
+            // That other instance is gone by now, so this is a regular launch.
+            args.resize(1);
+        }
 
         if (args.size() == 2 && args[1] == L"-Embedding")
         {
@@ -453,7 +465,12 @@ void WindowEmperor::HandleCommandlineArgs(int nCmdShow)
                 .SummonBehavior = nullptr,
             });
         });
-        TerminalConnection::ConptyConnection::StartInboundListener();
+        // Claudy: Default terminal handoff needs a packaged COM registration,
+        // so an unpackaged copy has no reason to listen for it.
+        if (IsPackaged())
+        {
+            TerminalConnection::ConptyConnection::StartInboundListener();
+        }
     }
 
     // Main message loop. It pumps all windows.
@@ -827,7 +844,7 @@ void WindowEmperor::_createMessageWindow(const wchar_t* className)
     WINRT_VERIFY(CreateWindowExW(
         /* dwExStyle    */ WS_EX_NOREDIRECTIONBITMAP,
         /* lpClassName  */ className,
-        /* lpWindowName */ L"Windows Terminal",
+        /* lpWindowName */ L"Claudy",
         /* dwStyle      */ 0,
         /* X            */ 0,
         /* Y            */ 0,
@@ -847,8 +864,9 @@ void WindowEmperor::_createMessageWindow(const wchar_t* className)
     _notificationIcon.uVersion = NOTIFYICON_VERSION_4;
 
     // AppName happens to be in the ContextMenu's Resources, see GH#12264
+    // Claudy: AppNameDev only exists in en-US, so the name is the same in every language.
     const ScopedResourceLoader loader{ L"TerminalApp/ContextMenu" };
-    const auto appNameLoc = loader.GetLocalizedString(L"AppName");
+    const auto appNameLoc = loader.GetLocalizedString(L"AppNameDev");
     StringCchCopy(_notificationIcon.szTip, ARRAYSIZE(_notificationIcon.szTip), appNameLoc.c_str());
 }
 
@@ -1024,7 +1042,10 @@ LRESULT WindowEmperor::_messageHandler(HWND window, UINT const message, WPARAM c
             {
                 const auto handoff = deserializeHandoffPayload(static_cast<const uint8_t*>(cds->lpData), static_cast<const uint8_t*>(cds->lpData) + cds->cbData);
                 const auto argv = commandlineToArgArray(handoff.args.c_str());
-                _dispatchCommandlineCommon(argv, handoff.cwd, handoff.env, handoff.show);
+                if (!isLaunchedFromToast(argv))
+                {
+                    _dispatchCommandlineCommon(argv, handoff.cwd, handoff.env, handoff.show);
+                }
             }
             return 0;
         case WM_HOTKEY:

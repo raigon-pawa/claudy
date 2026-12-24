@@ -52,6 +52,13 @@ safe_void_coroutine Jumplist::UpdateJumplist(const CascadiaSettings& settings) n
     {
         auto jumplistInstance = winrt::create_instance<ICustomDestinationList>(CLSID_DestinationList, CLSCTX_ALL);
 
+        // Claudy: An unpackaged process sets an explicit AppUserModelID in wWinMain.
+        // The jump list has to be told about it before BeginList, or it'll belong to another ID.
+        if (!IsPackaged())
+        {
+            THROW_IF_FAILED(jumplistInstance->SetAppID(L"Claudy.Terminal"));
+        }
+
         // Start the Jumplist edit transaction
         uint32_t slots;
         winrt::com_ptr<IObjectCollection> jumplistItems;

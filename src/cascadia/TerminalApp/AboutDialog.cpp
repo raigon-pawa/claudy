@@ -33,7 +33,8 @@ namespace winrt::TerminalApp::implementation
 
     winrt::hstring AboutDialog::ApplicationDisplayName()
     {
-        return CascadiaSettings::ApplicationDisplayName();
+        // Claudy: The model's display name is translated, but our product name isn't.
+        return L"Claudy";
     }
 
     winrt::hstring AboutDialog::ApplicationVersion()
@@ -43,11 +44,8 @@ namespace winrt::TerminalApp::implementation
 
     void AboutDialog::_SendFeedbackOnClick(const IInspectable& /*sender*/, const Windows::UI::Xaml::Controls::ContentDialogButtonClickEventArgs& /*eventArgs*/)
     {
-#if defined(WT_BRANDING_RELEASE)
-        ShellExecute(nullptr, nullptr, L"https://go.microsoft.com/fwlink/?linkid=2125419", nullptr, nullptr, SW_SHOW);
-#else
-        ShellExecute(nullptr, nullptr, L"https://go.microsoft.com/fwlink/?linkid=2204904", nullptr, nullptr, SW_SHOW);
-#endif
+        // Claudy: Microsoft's issue tracker isn't the place for a fork's bugs.
+        ShellExecute(nullptr, nullptr, L"https://github.com/raigon-pawa/claudy/issues", nullptr, nullptr, SW_SHOW);
     }
 
     void AboutDialog::_ThirdPartyNoticesOnClick(const IInspectable& /*sender*/, const Windows::UI::Xaml::RoutedEventArgs& /*eventArgs*/)

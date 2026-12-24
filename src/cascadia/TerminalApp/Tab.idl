@@ -18,6 +18,13 @@ namespace TerminalApp
         // May be Null
         TerminalTabStatus TabStatus { get; };
 
+        // The most important status of all panes: Blocked, Error, Working, Done, Idle or None, in that order.
+        // Done and Error turn into Idle or None once the user has seen them. App and Message are untrusted.
+        Microsoft.Terminal.Control.ProgramStatusInfo ClaudeStatus { get; };
+        event Windows.Foundation.TypedEventHandler<Object, Object> ClaudeStatusChanged;
+        // True if one of the panes has the Claude Code profile and is still running, whether it reports its status or not.
+        Boolean HasClaudeCode { get; };
+
         UInt32 TabViewIndex;
         UInt32 TabViewNumTabs;
 

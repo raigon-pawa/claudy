@@ -41,6 +41,11 @@ $ClassMap = @{
         NavigationParam = "Launch_Nav"
         SubPage         = "BreadcrumbSubPage::None"
     }
+    "Microsoft::Terminal::Settings::Editor::ClaudeCode" = @{
+        ResourceName    = "Nav_ClaudeCode/Content"
+        NavigationParam = "ClaudeCode_Nav"
+        SubPage         = "BreadcrumbSubPage::None"
+    }
     "Microsoft::Terminal::Settings::Editor::Interaction" = @{
         ResourceName    = "Nav_Interaction/Content"
         NavigationParam = "Interaction_Nav"

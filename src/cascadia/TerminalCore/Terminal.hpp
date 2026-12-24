@@ -111,6 +111,18 @@ public:
     bool IsXtermBracketedPasteModeEnabled() const noexcept;
     std::wstring_view GetWorkingDirectory() noexcept;
 
+    // Program status (OSC 7501). These methods are defined in TerminalProgramStatus.cpp.
+    // Programs may use OSC 7501 only if this is on. It's off by default, because Claude Code stops showing its
+    // status in the title as soon as we say that we support it. Only turn it on if there's a UI that shows the
+    // ProgramStatus instead, as ControlCore does in its constructor.
+    void EnableProgramStatus(bool enabled) noexcept;
+    // The next two acquire the terminal lock themselves.
+    Microsoft::Console::VirtualTerminal::ProgramStatus::Snapshot GetProgramStatusSnapshot() const;
+    void ProgramStatusProcessExited();
+    // The callback runs under the terminal lock, usually on the connection's
+    // output thread. It must only queue work: never block or call UI in it.
+    void ProgramStatusChangedCallback(std::function<void()> pfn) noexcept;
+
     til::point GetViewportRelativeCursorPosition() const noexcept;
 
     // Write comes from the PTY and goes to our parser to be stored in the output buffer
@@ -146,6 +158,10 @@ public:
     void UnknownSequence() noexcept override;
     void ReturnResponse(const std::wstring_view response) override;
     bool IsConPTY() const noexcept override;
+    bool SupportsProgramStatus() const noexcept override;
+    void ApplyProgramStatus(const Microsoft::Console::VirtualTerminal::ProgramStatus::Command& command) override;
+    void ProgramStatusPromptStarted() override;
+    void ResetProgramStatus() override;
     Microsoft::Console::VirtualTerminal::StateMachine& GetStateMachine() noexcept override;
     BufferState GetBufferAndViewport() noexcept override;
     void SetViewportPosition(const til::point position) noexcept override;
@@ -347,6 +363,7 @@ private:
 
     std::function<void(const int, const int, const int)> _pfnScrollPositionChanged;
     std::function<void()> _pfnTaskbarProgressChanged;
+    std::function<void()> _pfnProgramStatusChanged;
     std::function<void(bool)> _pfnShowWindowChanged;
     std::function<void(const int, const int, const std::chrono::microseconds)> _pfnPlayMidiNote;
     std::function<void(std::wstring_view, unsigned int)> _pfnCompletionsChanged;
@@ -383,6 +400,10 @@ private:
 
     size_t _taskbarState = 0;
     size_t _taskbarProgress = 0;
+
+    bool _programStatusEnabled = false;
+    Microsoft::Console::VirtualTerminal::ProgramStatus::Store _programStatus;
+    void _notifyProgramStatusChanged() const;
 
     size_t _hyperlinkPatternId = 0;
 

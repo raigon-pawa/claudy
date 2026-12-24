@@ -33,6 +33,9 @@
     <ClCompile Include="Toast.cpp" />
     <ClCompile Include="LanguageProfileNotifier.cpp" />
     <ClCompile Include="TerminalSettingsCache.cpp" />
+    <ClCompile Include="ClaudeNotifier.cpp" />
+    <ClCompile Include="ClaudeSessions.cpp" />
+    <ClCompile Include="GitBranch.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -62,6 +65,10 @@
     <ClInclude Include="LanguageProfileNotifier.h" />
     <ClInclude Include="WindowsPackageManagerFactory.h" />
     <ClInclude Include="TerminalSettingsCache.h" />
+    <ClInclude Include="ClaudeNotifier.h" />
+    <ClInclude Include="ClaudeSessions.h" />
+    <ClInclude Include="GitBranch.h" />
+    <ClInclude Include="LocalPath.h" />
   </ItemGroup>
   <ItemGroup>
     <Midl Include="AppLogic.idl">
@@ -119,6 +126,8 @@
     <Page Include="SuggestionsControl.xaml" />
     <Page Include="SnippetsPaneContent.xaml" />
     <Page Include="MarkdownPaneContent.xaml" />
+    <Page Include="ClaudeSidebar.xaml" />
+    <Page Include="ClaudeStatusBar.xaml" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="app">

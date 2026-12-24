@@ -259,6 +259,8 @@ namespace winrt::TerminalApp::implementation
             // NaN is the special value XAML uses for "Auto" sizing.
             _tabRow.Height(isVisible ? NAN : 0);
         }
+
+        _updateClaudeLayout();
     }
 
     // Method Description:
@@ -985,6 +987,7 @@ namespace winrt::TerminalApp::implementation
             }
 
             _adjustProcessPriorityThrottled->Run();
+            _queueClaudeUiUpdate();
         }
         CATCH_LOG();
     }

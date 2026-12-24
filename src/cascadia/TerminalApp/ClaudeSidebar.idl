@@ -1,0 +1,46 @@
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT license.
+
+import "Tab.idl";
+
+namespace TerminalApp
+{
+    // An open tab that has a Claude Code in it.
+    [default_interface] runtimeclass ClaudeSidebarTab : Windows.UI.Xaml.Data.INotifyPropertyChanged, Windows.Foundation.IStringable
+    {
+        String Title { get; };
+        String Status { get; };
+        String AccessibleName { get; };
+        Boolean IsActive { get; };
+        Boolean IsBlocked { get; };
+        Boolean IsError { get; };
+        Boolean IsWorking { get; };
+        Boolean IsDone { get; };
+        Boolean IsIdle { get; };
+    }
+
+    // A session that can be resumed.
+    [default_interface] runtimeclass ClaudeSidebarSession : Windows.Foundation.IStringable
+    {
+        String Id { get; };
+        String Title { get; };
+        String Time { get; };
+        String AccessibleName { get; };
+    }
+
+    [default_interface] runtimeclass ClaudeSidebar : Windows.UI.Xaml.Controls.UserControl
+    {
+        ClaudeSidebar();
+
+        void UpdateTabs(Windows.Foundation.Collections.IVectorView<TerminalApp.Tab> tabs, TerminalApp.Tab active);
+        void UpdateDirectory(String workingDirectory);
+        void FocusFirst();
+
+        event Windows.Foundation.TypedEventHandler<Object, TerminalApp.Tab> TabRequested;
+        event Windows.Foundation.TypedEventHandler<Object, Object> NewSessionRequested;
+        event Windows.Foundation.TypedEventHandler<Object, Object> ContinueRequested;
+        event Windows.Foundation.TypedEventHandler<Object, Object> ResumePickerRequested;
+        event Windows.Foundation.TypedEventHandler<Object, String> ResumeRequested;
+        event Windows.Foundation.TypedEventHandler<Object, Object> CloseRequested;
+    }
+}

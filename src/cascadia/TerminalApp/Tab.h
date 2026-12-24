@@ -15,6 +15,9 @@ namespace TerminalAppLocalTests
 
 namespace winrt::TerminalApp::implementation
 {
+    // Make sure this matches ClaudeCodeGenerator.cpp.
+    inline constexpr std::wstring_view ClaudeCodeProfileSource{ L"Claudy.ClaudeCode" };
+
     struct Tab : TabT<Tab>
     {
     public:
@@ -28,6 +31,7 @@ namespace winrt::TerminalApp::implementation
         winrt::TerminalApp::IPaneContent GetActiveContent() const;
 
         void Focus(winrt::Windows::UI::Xaml::FocusState focusState);
+        void WindowActivated(const bool activated);
 
         void Scroll(const int delta);
 
@@ -99,6 +103,12 @@ namespace winrt::TerminalApp::implementation
             return _tabStatus;
         }
 
+        winrt::Microsoft::Terminal::Control::ProgramStatusInfo ClaudeStatus() const
+        {
+            return _claudeStatus;
+        }
+        bool HasClaudeCode() const;
+
         void SetDispatch(const winrt::TerminalApp::ShortcutActionDispatch& dispatch);
 
         void UpdateTabViewIndex(const uint32_t idx, const uint32_t numTabs);
@@ -122,6 +132,9 @@ namespace winrt::TerminalApp::implementation
         til::typed_event<TerminalApp::Tab, IInspectable> ActivePaneChanged;
         til::event<winrt::delegate<>> TabRaiseVisualBell;
         til::typed_event<IInspectable, IInspectable> TaskbarProgressChanged;
+        til::typed_event<IInspectable, IInspectable> ClaudeStatusChanged;
+        // Unlike ClaudeStatus, this is about a particular pane. See TerminalPaneContent::ProgramNeedsAttention.
+        til::typed_event<TerminalApp::Tab, TerminalApp::TerminalPaneContent> ClaudeNeedsAttention;
 
         // The TabViewIndex is the index this Tab object resides in TerminalPage's _tabs vector.
         WINRT_PROPERTY(uint32_t, TabViewIndex, 0);
@@ -189,6 +202,8 @@ namespace winrt::TerminalApp::implementation
             winrt::Microsoft::Terminal::Control::TermControl::StringSent_revoker StringSent;
 
             winrt::TerminalApp::TerminalPaneContent::RestartTerminalRequested_revoker RestartTerminalRequested;
+            winrt::TerminalApp::TerminalPaneContent::ProgramStatusChanged_revoker ProgramStatusChanged;
+            winrt::TerminalApp::TerminalPaneContent::ProgramNeedsAttention_revoker ProgramNeedsAttention;
         };
         std::unordered_map<uint32_t, ContentEventTokens> _contentEvents;
 
@@ -210,6 +225,13 @@ namespace winrt::TerminalApp::implementation
         SafeDispatcherTimer _bellIndicatorTimer;
         void _BellIndicatorTimerTick(const Windows::Foundation::IInspectable& sender, const Windows::Foundation::IInspectable& e);
 
+        winrt::Microsoft::Terminal::Control::ProgramStatusInfo _claudeStatus{};
+        SafeDispatcherTimer _claudeResultTimer;
+        void _UpdateClaudeStatus();
+        void _AcknowledgeClaudeStatus();
+        bool _windowActivated{ false };
+        void _ClaudeResultTimerTick(const Windows::Foundation::IInspectable& sender, const Windows::Foundation::IInspectable& e);
+
         void _UpdateHeaderControlMaxWidth();
 
         void _CreateContextMenu();
@@ -225,6 +247,7 @@ namespace winrt::TerminalApp::implementation
 
         void _RecalculateAndApplyReadOnly();
 
+        winrt::TerminalApp::TaskbarState _GetProgressRingState() const;
         void _UpdateProgressState();
 
         void _UpdateConnectionClosedState();
@@ -241,6 +264,7 @@ namespace winrt::TerminalApp::implementation
         void _EnableMenuItems();
         void _UpdateSwitchToTabKeyChord();
         void _UpdateToolTip();
+        void _UpdateAutomationProperties();
 
         void _RecalculateAndApplyTabColor();
         void _ApplyTabColorOnUIThread(const winrt::Windows::UI::Color& color);

@@ -162,6 +162,11 @@ namespace winrt::Microsoft::Terminal::Settings::Model::implementation
                 { ShortcutAction::TogglePaneZoom, USES_RESOURCE(L"TogglePaneZoomCommandKey") },
                 { ShortcutAction::ToggleShaderEffects, USES_RESOURCE(L"ToggleShaderEffectsCommandKey") },
                 { ShortcutAction::ToggleSplitOrientation, USES_RESOURCE(L"ToggleSplitOrientationCommandKey") },
+                { ShortcutAction::ToggleClaudeSidebar, USES_RESOURCE(L"ToggleClaudeSidebarCommandKey") },
+                { ShortcutAction::ToggleStatusBar, USES_RESOURCE(L"ToggleStatusBarCommandKey") },
+                { ShortcutAction::NextClaudeTab, USES_RESOURCE(L"NextClaudeTabCommandKey") },
+                { ShortcutAction::SplitClaude, USES_RESOURCE(L"SplitClaudeCommandKey") },
+                { ShortcutAction::NewClaudeTab, USES_RESOURCE(L"NewClaudeTabCommandKey") },
             };
         }();
 

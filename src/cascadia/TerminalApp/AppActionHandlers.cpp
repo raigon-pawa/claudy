@@ -288,7 +288,7 @@ namespace winrt::TerminalApp::implementation
                        realArgs.SplitDirection(),
                        // This is safe, we're already filtering so the value is (0, 1)
                        realArgs.SplitSize(),
-                       _MakePane(realArgs.ContentArgs(), duplicateFromTab));
+                       _MakePane(_inheritClaudeDirectory(activeTab, realArgs.ContentArgs()), duplicateFromTab));
             args.Handled(true);
         }
     }

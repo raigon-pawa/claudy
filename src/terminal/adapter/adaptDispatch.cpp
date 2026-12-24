@@ -3028,6 +3028,8 @@ void AdaptDispatch::SoftReset()
 // - erase: if true, erase the screen and scrollback
 void AdaptDispatch::HardReset(bool erase)
 {
+    _api.ResetProgramStatus();
+
     // If in the alt buffer, switch back to main before doing anything else.
     if (_usingAltBuffer)
     {
@@ -3641,6 +3643,31 @@ void AdaptDispatch::DoConEmuAction(const std::wstring_view string)
 }
 
 // Method Description:
+// - Handles a parsed OSC 7501 (Program Status Protocol) command.
+// - A query is answered synchronously, so that the reply precedes the answer
+//   to a DA1 request which programs send right after it to detect support.
+// - Not actually used in conhost
+// Arguments:
+// - command: the validated query, report or clear command
+void AdaptDispatch::DoProgramStatus(const ProgramStatus::Command& command)
+{
+    if (!_api.SupportsProgramStatus())
+    {
+        // WriteCharsVT owns the ordered ConPTY relay of the original stream.
+        // Never return a response or write to the output pipe from dispatch.
+        return;
+    }
+    if (command.operation == ProgramStatus::Command::Operation::Query)
+    {
+        _ReturnOscResponse(ProgramStatus::CapabilityResponse);
+    }
+    else
+    {
+        _api.ApplyProgramStatus(command);
+    }
+}
+
+// Method Description:
 // - Performs a iTerm2 action
 // - Ascribes to the ITermDispatch interface
 // - Currently, the actions we support are:
@@ -3704,6 +3731,7 @@ void AdaptDispatch::DoFinalTermAction(const std::wstring_view string)
         {
         case L'A': // FTCS_PROMPT
         {
+            _api.ProgramStatusPromptStarted();
             _pages.ActivePage().Buffer().StartPrompt();
             _api.NotifyShellIntegrationMark();
             break;

@@ -72,6 +72,9 @@
     <ClCompile Include="ControlCore.cpp">
       <DependentUpon>ControlCore.idl</DependentUpon>
     </ClCompile>
+    <ClCompile Include="ControlCoreProgramStatus.cpp">
+      <DependentUpon>ControlCore.idl</DependentUpon>
+    </ClCompile>
     <ClCompile Include="ControlInteractivity.cpp">
       <DependentUpon>ControlInteractivity.idl</DependentUpon>
     </ClCompile>

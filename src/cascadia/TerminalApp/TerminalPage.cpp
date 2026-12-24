@@ -453,6 +453,8 @@ namespace winrt::TerminalApp::implementation
             [=]() {
                 _adjustProcessPriority();
             });
+
+        _initializeClaudeUi();
     }
 
     Windows::UI::Xaml::Automation::Peers::AutomationPeer TerminalPage::OnCreateAutomationPeer()
@@ -1947,6 +1949,7 @@ namespace winrt::TerminalApp::implementation
         {
             TitleChanged.raise(*this, nullptr);
         }
+        _queueClaudeUiUpdate();
     }
 
     // Method Description:
@@ -1978,6 +1981,13 @@ namespace winrt::TerminalApp::implementation
                 {
                     page->_updateThemeColors();
                 }
+            }
+        });
+
+        term.ProgramStatusChanged([weakThis = get_weak()](auto&&, auto&&) {
+            if (const auto page{ weakThis.get() })
+            {
+                page->_queueClaudeUiUpdate();
             }
         });
 
@@ -2061,6 +2071,8 @@ namespace winrt::TerminalApp::implementation
         hostingTab.TaskbarProgressChanged({ get_weak(), &TerminalPage::_SetTaskbarProgressHandler });
 
         hostingTab.RestartTerminalRequested({ get_weak(), &TerminalPage::_restartPaneConnection });
+
+        _registerClaudeEvents(hostingTab);
     }
 
     // Method Description:
@@ -2292,8 +2304,10 @@ namespace winrt::TerminalApp::implementation
         layout.LaunchMode({ mode });
 
         // Only save the content size because the tab size will be added on load.
-        const auto contentWidth = static_cast<float>(_tabContent.ActualWidth());
-        const auto contentHeight = static_cast<float>(_tabContent.ActualHeight());
+        // The same goes for the status bar and the sidebar, but what's visible now may differ from what will be on load.
+        const auto launchUiSize = _isInFocusMode ? winrt::Windows::Foundation::Size{} : ClaudeUiLaunchSize(_settings.GlobalSettings());
+        const auto contentWidth = std::max(1.0f, static_cast<float>(_tabContent.ActualWidth()) + ClaudeUiSize(true) - launchUiSize.Width);
+        const auto contentHeight = std::max(1.0f, static_cast<float>(_tabContent.ActualHeight()) + ClaudeUiSize(false) - launchUiSize.Height);
         const winrt::Windows::Foundation::Size windowSize{ contentWidth, contentHeight };
 
         layout.InitialSize(windowSize);
@@ -2622,6 +2636,7 @@ namespace winrt::TerminalApp::implementation
         }
 
         _adjustProcessPriorityThrottled->Run();
+        _queueClaudeUiUpdate();
     }
 
     uint32_t TerminalPage::NumberOfTabs() const
@@ -2932,7 +2947,9 @@ namespace winrt::TerminalApp::implementation
         {
             if (const auto tabImpl{ _GetFocusedTabImpl() })
             {
-                return tabImpl->CalcSnappedDimension(widthOrHeight, dimension);
+                // The tab doesn't know about the UI around it.
+                const auto claudeUiSize = ClaudeUiSize(widthOrHeight);
+                return tabImpl->CalcSnappedDimension(widthOrHeight, std::max(0.0f, dimension - claudeUiSize)) + claudeUiSize;
             }
         }
         return dimension;
@@ -3701,6 +3718,9 @@ namespace winrt::TerminalApp::implementation
             return nullptr;
         }
 
+        // The control remembers this as its working directory. A relative path would be meaningless later on.
+        controlSettings.DefaultSettings()->StartingDirectory(_absoluteDirectory(controlSettings.DefaultSettings()->StartingDirectory()));
+
         const auto sessionId = controlSettings.DefaultSettings()->SessionId();
         const auto hasSessionId = sessionId != winrt::guid{};
 
@@ -4021,6 +4041,8 @@ namespace winrt::TerminalApp::implementation
 
         // The user may have changed the "show title in titlebar" setting.
         TitleChanged.raise(*this, nullptr);
+
+        _applyClaudeSettings();
     }
 
     void TerminalPage::_updateAllTabCloseButtons()
@@ -4853,6 +4875,7 @@ namespace winrt::TerminalApp::implementation
             }
 
             _adjustProcessPriorityThrottled->Run();
+            _queueClaudeUiUpdate();
 
             if (newConnectionState == ConnectionState::Failed && !_IsMessageDismissed(InfoBarMessage::CloseOnExitInfo))
             {
@@ -5015,6 +5038,8 @@ namespace winrt::TerminalApp::implementation
         {
             _tabRow.Background(TitlebarBrush());
         }
+
+        _updateClaudeColors(requestedTheme, bgColor);
 
         // Second: Update the colors of our individual TabViewItems. This
         // applies tab.background to the tabs via Tab::ThemeColor.
@@ -5233,6 +5258,14 @@ namespace winrt::TerminalApp::implementation
         _updateThemeColors();
 
         _adjustProcessPriorityThrottled->Run();
+        _updateClaudeLayout();
+        for (const auto& tab : _tabs)
+        {
+            if (const auto tabImpl{ _GetTabImpl(tab) })
+            {
+                tabImpl->WindowActivated(activated);
+            }
+        }
 
         if (const auto& tab{ _GetFocusedTabImpl() })
         {
@@ -5425,8 +5458,9 @@ namespace winrt::TerminalApp::implementation
 
         makeItem(RS_(L"DuplicateTabText"), L"\xF5ED", ActionAndArgs{ ShortcutAction::DuplicateTab, nullptr }, menu);
 
-        const auto focusedProfileName = focusedProfile.Name();
-        const auto focusedProfileIcon = focusedProfile.Icon().Resolved();
+        // Panes without a terminal in them don't have a profile.
+        const auto focusedProfileName = focusedProfile ? focusedProfile.Name() : winrt::hstring{};
+        const auto focusedProfileIcon = focusedProfile ? focusedProfile.Icon().Resolved() : winrt::hstring{};
         const auto splitPaneDuplicateText = RS_(L"SplitPaneDuplicateText") + L" " + focusedProfileName; // SplitPaneDuplicateText
 
         const auto splitPaneRightText = RS_(L"SplitPaneRightText");
@@ -5485,24 +5519,30 @@ namespace winrt::TerminalApp::implementation
                 }
             });
 
+            // The neighbor may be a pane without a profile, like the snippets pane.
+            const auto iconOf = [](const std::shared_ptr<Pane>& pane) {
+                const auto content{ pane->GetContent() };
+                return content ? content.Icon() : winrt::hstring{};
+            };
+
             if (auto neighbor = rootPane->NavigateDirection(activePane, FocusDirection::Down, mruPanes))
             {
-                makeItem(RS_(L"SwapPaneDownText"), neighbor->GetProfile().Icon().Resolved(), ActionAndArgs{ ShortcutAction::SwapPane, SwapPaneArgs{ FocusDirection::Down } }, swapPaneMenu);
+                makeItem(RS_(L"SwapPaneDownText"), iconOf(neighbor), ActionAndArgs{ ShortcutAction::SwapPane, SwapPaneArgs{ FocusDirection::Down } }, swapPaneMenu);
             }
 
             if (auto neighbor = rootPane->NavigateDirection(activePane, FocusDirection::Right, mruPanes))
             {
-                makeItem(RS_(L"SwapPaneRightText"), neighbor->GetProfile().Icon().Resolved(), ActionAndArgs{ ShortcutAction::SwapPane, SwapPaneArgs{ FocusDirection::Right } }, swapPaneMenu);
+                makeItem(RS_(L"SwapPaneRightText"), iconOf(neighbor), ActionAndArgs{ ShortcutAction::SwapPane, SwapPaneArgs{ FocusDirection::Right } }, swapPaneMenu);
             }
 
             if (auto neighbor = rootPane->NavigateDirection(activePane, FocusDirection::Up, mruPanes))
             {
-                makeItem(RS_(L"SwapPaneUpText"), neighbor->GetProfile().Icon().Resolved(), ActionAndArgs{ ShortcutAction::SwapPane, SwapPaneArgs{ FocusDirection::Up } }, swapPaneMenu);
+                makeItem(RS_(L"SwapPaneUpText"), iconOf(neighbor), ActionAndArgs{ ShortcutAction::SwapPane, SwapPaneArgs{ FocusDirection::Up } }, swapPaneMenu);
             }
 
             if (auto neighbor = rootPane->NavigateDirection(activePane, FocusDirection::Left, mruPanes))
             {
-                makeItem(RS_(L"SwapPaneLeftText"), neighbor->GetProfile().Icon().Resolved(), ActionAndArgs{ ShortcutAction::SwapPane, SwapPaneArgs{ FocusDirection::Left } }, swapPaneMenu);
+                makeItem(RS_(L"SwapPaneLeftText"), iconOf(neighbor), ActionAndArgs{ ShortcutAction::SwapPane, SwapPaneArgs{ FocusDirection::Left } }, swapPaneMenu);
             }
 
             makeMenuItem(RS_(L"SwapPaneText"), L"\xF1CB", swapPaneMenu, menu);

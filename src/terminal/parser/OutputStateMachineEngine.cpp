@@ -910,6 +910,15 @@ bool OutputStateMachineEngine::ActionOscDispatch(const size_t parameter, const s
         _dispatch->DoWTAction(string);
         break;
     }
+    case OscActionCodes::ProgramStatusReport:
+    {
+        // Reports that violate the protocol are dropped as a whole.
+        if (const auto command = ProgramStatus::Parse(string))
+        {
+            _dispatch->DoProgramStatus(*command);
+        }
+        break;
+    }
     default:
         _dispatch->UnknownSequence();
         break;

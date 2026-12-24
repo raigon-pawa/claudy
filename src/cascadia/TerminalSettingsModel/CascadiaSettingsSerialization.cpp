@@ -6,6 +6,7 @@
 
 #include <fmt/chrono.h>
 #include <shlobj.h>
+#include <shlwapi.h>
 #include <til/latch.h>
 #include <til/io.h>
 
@@ -16,6 +17,7 @@
 #include "VisualStudioGenerator.h"
 #include "WslDistroGenerator.h"
 #include "SshHostGenerator.h"
+#include "ClaudeCodeGenerator.h"
 
 #include "ApplicationState.h"
 #include "DefaultTerminal.h"
@@ -46,6 +48,7 @@ constexpr std::wstring_view lightThemeName{ L"light" };
 constexpr std::wstring_view legacySystemThemeName{ L"legacySystem" };
 constexpr std::wstring_view legacyDarkThemeName{ L"legacyDark" };
 constexpr std::wstring_view legacyLightThemeName{ L"legacyLight" };
+constexpr std::wstring_view claudyThemeName{ L"claudy" };
 
 static constexpr std::array builtinThemes{
     systemThemeName,
@@ -54,17 +57,20 @@ static constexpr std::array builtinThemes{
     legacySystemThemeName,
     legacyLightThemeName,
     legacyDarkThemeName,
+    claudyThemeName,
 };
 
 static constexpr std::wstring_view jsonExtension{ L".json" };
 static constexpr std::wstring_view FragmentsSubDirectory{ L"\\Fragments" };
 static constexpr std::wstring_view FragmentsPath{ L"\\Microsoft\\Windows Terminal\\Fragments" };
+static constexpr std::wstring_view ClaudyFragmentsPath{ L"\\Claudy\\Fragments" };
 
 static constexpr std::wstring_view AppExtensionHostName{ L"com.microsoft.windows.terminal.settings" };
 
 // make sure this matches defaults.json.
 static constexpr winrt::guid DEFAULT_WINDOWS_POWERSHELL_GUID{ 0x61c54bbd, 0xc2c6, 0x5271, { 0x96, 0xe7, 0x00, 0x9a, 0x87, 0xff, 0x44, 0xbf } };
 static constexpr winrt::guid DEFAULT_COMMAND_PROMPT_GUID{ 0x0caa0dad, 0x35be, 0x5f56, { 0xa8, 0xff, 0xaf, 0xce, 0xee, 0xaa, 0x61, 0x01 } };
+static constexpr winrt::guid CLAUDY_POWERSHELL_GUID{ 0xbba32bd6, 0xafc1, 0x4396, { 0xa7, 0x07, 0xe9, 0xe6, 0x6c, 0x22, 0x32, 0x29 } };
 
 // Function Description:
 // - Extracting the value from an async task (like talking to the app catalog) when we are on the
@@ -203,6 +209,42 @@ Json::StreamWriterBuilder SettingsLoader::_getJsonStyledWriter()
     return styledWriter;
 }
 
+// The "Claudy PowerShell" profile in defaults.json runs Windows PowerShell, because that one always exists.
+// If PowerShell 7+ was found, this makes the profile run the same init script with it instead.
+static void preferPowershellCoreForClaudyProfile(const std::vector<winrt::com_ptr<Profile>>& profiles)
+{
+    static constexpr std::wstring_view windowsPowershellExe{ L"powershell.exe" };
+
+    const auto preferredPowershellProfile = Model::PowershellCoreProfileGenerator::GetPreferredPowershellProfileName();
+    winrt::com_ptr<Profile> claudyProfile;
+    winrt::com_ptr<Profile> powershellCoreProfile;
+
+    for (const auto& profile : profiles)
+    {
+        if (profile->Guid() == CLAUDY_POWERSHELL_GUID)
+        {
+            claudyProfile = profile;
+        }
+        else if (profile->Name() == preferredPowershellProfile)
+        {
+            powershellCoreProfile = profile;
+        }
+    }
+
+    if (claudyProfile && powershellCoreProfile)
+    {
+        const auto commandline = claudyProfile->Commandline();
+        const std::wstring_view view{ commandline };
+        if (const auto pos = view.find(windowsPowershellExe); pos != std::wstring_view::npos)
+        {
+            // This is already quoted by the generator.
+            std::wstring newCommandline{ powershellCoreProfile->Commandline() };
+            newCommandline.append(view.substr(pos + windowsPowershellExe.size()));
+            claudyProfile->Commandline(winrt::hstring{ newCommandline });
+        }
+    }
+}
+
 // Generate dynamic profiles and add them to the list of "inbox" profiles
 // (meaning profiles specified by the application rather by the user).
 void SettingsLoader::GenerateProfiles()
@@ -227,6 +269,9 @@ void SettingsLoader::GenerateProfiles()
     {
         sshProfilesGenerated = generateProfiles(SshHostGenerator{});
     }
+    generateProfiles(ClaudeCodeGenerator{});
+
+    preferPowershellCoreForClaudyProfile(inboxSettings.profiles);
 }
 
 // Generate ExtensionPackage objects from the profile generators.
@@ -269,29 +314,18 @@ void SettingsLoader::GenerateExtensionPackagesFromProfileGenerators()
     {
         generateExtensionPackages(SshHostGenerator{});
     }
+    generateExtensionPackages(ClaudeCodeGenerator{});
 }
 
 // A new settings.json gets a special treatment:
-// 1. The default profile is a PowerShell 7+ one, if one was generated,
-//    and falls back to the standard PowerShell 5 profile otherwise.
+// 1. The default profile is "Claudy PowerShell". It runs PowerShell 7+ if one was generated.
+//    (See preferPowershellCoreForClaudyProfile.)
 // 2. cmd.exe gets a localized name.
 void SettingsLoader::ApplyRuntimeInitialSettings()
 {
     // 1.
     {
-        const auto preferredPowershellProfile = PowershellCoreProfileGenerator::GetPreferredPowershellProfileName();
-        auto guid = DEFAULT_WINDOWS_POWERSHELL_GUID;
-
-        for (const auto& profile : inboxSettings.profiles)
-        {
-            if (profile->Name() == preferredPowershellProfile)
-            {
-                guid = profile->Guid();
-                break;
-            }
-        }
-
-        userSettings.globals->DefaultProfile(guid);
+        userSettings.globals->DefaultProfile(CLAUDY_POWERSHELL_GUID);
     }
 
     // 2.
@@ -356,12 +390,17 @@ void SettingsLoader::FindFragmentsAndMergeIntoUserSettings(bool generateExtensio
         }
     };
 
-    for (const auto& rfid : std::array{ FOLDERID_LocalAppData, FOLDERID_ProgramData })
+    for (const auto& [rfid, subPath] : std::array{
+             std::pair{ FOLDERID_LocalAppData, FragmentsPath },
+             std::pair{ FOLDERID_ProgramData, FragmentsPath },
+             std::pair{ FOLDERID_LocalAppData, ClaudyFragmentsPath },
+             std::pair{ FOLDERID_ProgramData, ClaudyFragmentsPath },
+         })
     {
         wil::unique_cotaskmem_string folder;
         THROW_IF_FAILED(SHGetKnownFolderPath(rfid, 0, nullptr, &folder));
 
-        const auto fragmentPath = buildPath(folder.get(), FragmentsPath);
+        const auto fragmentPath = buildPath(folder.get(), subPath);
 
         if (std::filesystem::is_directory(fragmentPath))
         {
@@ -1657,6 +1696,31 @@ void CascadiaSettings::_writeSettingsToDisk(std::string_view contents)
 }
 #endif
 
+// Claudy: Upstream's schema doesn't know our actions, themes and settings, so editors would mark them
+// as errors. The portable app comes with our own copy. Returns an empty string if there's none.
+static std::string _getShippedSchemaUrl()
+try
+{
+    std::filesystem::path path{ wil::GetModuleFileNameW<std::wstring>(nullptr) };
+    path.replace_filename(L"profiles.schema.json");
+    if (!std::filesystem::exists(path))
+    {
+        return {};
+    }
+
+    // The resulting URL is at most three times as long as the path (%20 for a space), plus "file:///".
+    std::wstring url(path.native().size() * 3 + 16, L'\0');
+    auto length = gsl::narrow<DWORD>(url.size());
+    THROW_IF_FAILED(UrlCreateFromPathW(path.c_str(), url.data(), &length, 0));
+    url.resize(length);
+    return til::u16u8(url);
+}
+catch (...)
+{
+    LOG_CAUGHT_EXCEPTION();
+    return {};
+}
+
 // Method Description:
 // - Create a new serialized JsonObject from an instance of this class
 // Arguments:
@@ -1679,6 +1743,10 @@ Json::Value CascadiaSettings::ToJson() const
         "https://raw.githubusercontent.com/microsoft/terminal/main/doc/cascadia/profiles.schema.json"
 #endif
         ;
+    if (const auto url = _getShippedSchemaUrl(); !url.empty())
+    {
+        json["$schema"] = url;
+    }
 
     // "profiles" will always be serialized as an object
     Json::Value profiles{ Json::ValueType::objectValue };

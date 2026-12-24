@@ -80,6 +80,12 @@
     <Page Include="MarkdownPaneContent.xaml">
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="ClaudeSidebar.xaml">
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="ClaudeStatusBar.xaml">
+      <SubType>Designer</SubType>
+    </Page>
   </ItemGroup>
   <!-- ========================= Headers ======================== -->
   <ItemGroup>
@@ -181,6 +187,16 @@
     <ClInclude Include="MarkdownPaneContent.h">
       <DependentUpon>MarkdownPaneContent.xaml</DependentUpon>
     </ClInclude>
+    <ClInclude Include="ClaudeSidebar.h">
+      <DependentUpon>ClaudeSidebar.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="ClaudeStatusBar.h">
+      <DependentUpon>ClaudeStatusBar.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="ClaudeNotifier.h" />
+    <ClInclude Include="ClaudeSessions.h" />
+    <ClInclude Include="GitBranch.h" />
+    <ClInclude Include="LocalPath.h" />
     <ClInclude Include="WindowsPackageManagerFactory.h" />
   </ItemGroup>
   <!-- ========================= Cpp Files ======================== -->
@@ -264,6 +280,9 @@
     <ClCompile Include="AppActionHandlers.cpp">
       <DependentUpon>TerminalPage.xaml</DependentUpon>
     </ClCompile>
+    <ClCompile Include="ClaudeActions.cpp">
+      <DependentUpon>TerminalPage.xaml</DependentUpon>
+    </ClCompile>
     <ClCompile Include="AppLogic.cpp">
       <DependentUpon>AppLogic.idl</DependentUpon>
     </ClCompile>
@@ -295,7 +314,17 @@
       <DependentUpon>MarkdownPaneContent.xaml</DependentUpon>
       <SubType>Code</SubType>
     </ClCompile>
-
+    <ClCompile Include="ClaudeSidebar.cpp">
+      <DependentUpon>ClaudeSidebar.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </ClCompile>
+    <ClCompile Include="ClaudeStatusBar.cpp">
+      <DependentUpon>ClaudeStatusBar.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </ClCompile>
+    <ClCompile Include="ClaudeNotifier.cpp" />
+    <ClCompile Include="ClaudeSessions.cpp" />
+    <ClCompile Include="GitBranch.cpp" />
   </ItemGroup>
   <!-- ========================= idl Files ======================== -->
   <ItemGroup>
@@ -364,6 +393,14 @@
     </Midl>
     <Midl Include="MarkdownPaneContent.idl">
       <DependentUpon>MarkdownPaneContent.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="ClaudeSidebar.idl">
+      <DependentUpon>ClaudeSidebar.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="ClaudeStatusBar.idl">
+      <DependentUpon>ClaudeStatusBar.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Midl>
   </ItemGroup>

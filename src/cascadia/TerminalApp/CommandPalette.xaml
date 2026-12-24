@@ -23,6 +23,62 @@
 
     <UserControl.Resources>
         <ResourceDictionary>
+            <!--
+                These are the same as in TabHeaderControl.xaml.
+                Colors of the Claude status badges. Tabs can have any background color, so the glyphs get their
+                contrast from the badge around them.
+            -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ClaudeBlockedBackground"
+                                     Color="#FFB900" />
+                    <SolidColorBrush x:Key="ClaudeBlockedForeground"
+                                     Color="#000000" />
+                    <SolidColorBrush x:Key="ClaudeDoneBackground"
+                                     Color="#0F7B0F" />
+                    <SolidColorBrush x:Key="ClaudeDoneForeground"
+                                     Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="ClaudeErrorBackground"
+                                     Color="#C42B1C" />
+                    <SolidColorBrush x:Key="ClaudeErrorForeground"
+                                     Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="ClaudeBadgeBorder"
+                                     Color="Transparent" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="ClaudeBlockedBackground"
+                                     Color="#FFB900" />
+                    <SolidColorBrush x:Key="ClaudeBlockedForeground"
+                                     Color="#000000" />
+                    <SolidColorBrush x:Key="ClaudeDoneBackground"
+                                     Color="#6CCB5F" />
+                    <SolidColorBrush x:Key="ClaudeDoneForeground"
+                                     Color="#000000" />
+                    <SolidColorBrush x:Key="ClaudeErrorBackground"
+                                     Color="#FF99A4" />
+                    <SolidColorBrush x:Key="ClaudeErrorForeground"
+                                     Color="#000000" />
+                    <SolidColorBrush x:Key="ClaudeBadgeBorder"
+                                     Color="Transparent" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="ClaudeBlockedBackground"
+                                     Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="ClaudeBlockedForeground"
+                                     Color="{ThemeResource SystemColorHighlightTextColor}" />
+                    <SolidColorBrush x:Key="ClaudeDoneBackground"
+                                     Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="ClaudeDoneForeground"
+                                     Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="ClaudeErrorBackground"
+                                     Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="ClaudeErrorForeground"
+                                     Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="ClaudeBadgeBorder"
+                                     Color="{ThemeResource SystemColorWindowTextColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
             <!--  KeyChordText styles  -->
             <Style x:Key="KeyChordBorderStyle"
                    TargetType="Border">
@@ -185,6 +241,7 @@
             <DataTemplate x:Key="TabItemTemplate"
                           x:DataType="local:FilteredCommand">
                 <Grid HorizontalAlignment="Stretch"
+                      AutomationProperties.HelpText="{x:Bind Item.(local:TabPaletteItem.TabStatus).ClaudeStatusText, Mode=OneWay}"
                       AutomationProperties.Name="{x:Bind Item.Name, Mode=OneWay}"
                       ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
@@ -224,6 +281,66 @@
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
                                 Orientation="Horizontal">
+
+                        <!--  The Claude status, see TabHeaderControl.xaml.  -->
+                        <mux:ProgressRing Width="14"
+                                          Height="14"
+                                          MinWidth="0"
+                                          MinHeight="0"
+                                          Margin="0,0,8,0"
+                                          AutomationProperties.Name="{x:Bind Item.(local:TabPaletteItem.TabStatus).ClaudeStatusText, Mode=OneWay}"
+                                          Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                          IsActive="{x:Bind Item.(local:TabPaletteItem.TabStatus).IsClaudeWorking, Mode=OneWay}"
+                                          IsIndeterminate="True"
+                                          Visibility="{x:Bind Item.(local:TabPaletteItem.TabStatus).IsClaudeWorking, Mode=OneWay}" />
+                        <Border Width="24"
+                                Height="16"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Background="{ThemeResource ClaudeBlockedBackground}"
+                                BorderBrush="{ThemeResource ClaudeBadgeBorder}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Visibility="{x:Bind Item.(local:TabPaletteItem.TabStatus).IsClaudeBlocked, Mode=OneWay}">
+                            <FontIcon HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                      FontSize="11"
+                                      Foreground="{ThemeResource ClaudeBlockedForeground}"
+                                      Glyph="&#xE8C9;" />
+                        </Border>
+                        <Border Width="16"
+                                Height="16"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Background="{ThemeResource ClaudeDoneBackground}"
+                                BorderBrush="{ThemeResource ClaudeBadgeBorder}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Visibility="{x:Bind Item.(local:TabPaletteItem.TabStatus).IsClaudeDone, Mode=OneWay}">
+                            <FontIcon HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                      FontSize="10"
+                                      Foreground="{ThemeResource ClaudeDoneForeground}"
+                                      Glyph="&#xE73E;" />
+                        </Border>
+                        <Border Width="16"
+                                Height="16"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Background="{ThemeResource ClaudeErrorBackground}"
+                                BorderBrush="{ThemeResource ClaudeBadgeBorder}"
+                                BorderThickness="1"
+                                CornerRadius="3"
+                                Visibility="{x:Bind Item.(local:TabPaletteItem.TabStatus).IsClaudeError, Mode=OneWay}">
+                            <FontIcon HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                      FontSize="9"
+                                      Foreground="{ThemeResource ClaudeErrorForeground}"
+                                      Glyph="&#xE711;" />
+                        </Border>
 
                         <FontIcon Margin="0,0,8,0"
                                   FontFamily="{ThemeResource SymbolThemeFontFamily}"

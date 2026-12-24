@@ -27,6 +27,11 @@ namespace winrt::TerminalApp::implementation
         _cache{ cache },
         _profile{ profile }
     {
+        // If the control was moved here from another window, then this isn't news and there won't be an event for it.
+        _programStatus = _control.ProgramStatus();
+        _programStatusActive = _control.IsProgramStatusActive();
+        _reportedState = ProgramStatus().State;
+
         _setupControlEvents();
     }
 
@@ -40,6 +45,7 @@ namespace winrt::TerminalApp::implementation
         _controlEvents._TitleChanged = _control.TitleChanged(winrt::auto_revoke, { get_weak(), &TerminalPaneContent::_controlTitleChanged });
         _controlEvents._TabColorChanged = _control.TabColorChanged(winrt::auto_revoke, { get_weak(), &TerminalPaneContent::_controlTabColorChanged });
         _controlEvents._SetTaskbarProgress = _control.SetTaskbarProgress(winrt::auto_revoke, { get_weak(), &TerminalPaneContent::_controlSetTaskbarProgress });
+        _controlEvents._ProgramStatusChanged = _control.ProgramStatusChanged(winrt::auto_revoke, { get_weak(), &TerminalPaneContent::_controlProgramStatusChanged });
         _controlEvents._ReadOnlyChanged = _control.ReadOnlyChanged(winrt::auto_revoke, { get_weak(), &TerminalPaneContent::_controlReadOnlyChanged });
         _controlEvents._FocusFollowMouseRequested = _control.FocusFollowMouseRequested(winrt::auto_revoke, { get_weak(), &TerminalPaneContent::_controlFocusFollowMouseRequested });
     }
@@ -173,6 +179,68 @@ namespace winrt::TerminalApp::implementation
     {
         TaskbarProgressChanged.raise(*this, nullptr);
     }
+
+    static bool _isResult(const ProgramState state) noexcept
+    {
+        return state == ProgramState::Done || state == ProgramState::Error;
+    }
+
+    // Method Description:
+    // - The control raises this on the UI thread and has already throttled it.
+    void TerminalPaneContent::_controlProgramStatusChanged(const IInspectable&, const IInspectable&)
+    {
+        const auto previousState = _reportedState;
+        const auto previousMessage = _programStatus.Message;
+
+        _programStatus = _control.ProgramStatus();
+        _programStatusActive = _control.IsProgramStatusActive();
+        _reportedState = ProgramStatus().State;
+        ProgramStatusChanged.raise(*this, nullptr);
+
+        // The status also changes if there's merely some progress. But while the program is
+        // waiting for the user, a different message means that there's another question.
+        const auto isBlocked = _reportedState == ProgramState::Blocked;
+        if ((isBlocked || _isResult(_reportedState)) &&
+            (previousState != _reportedState || (isBlocked && previousMessage != _programStatus.Message)))
+        {
+            ProgramNeedsAttention.raise(*this, nullptr);
+        }
+    }
+
+    ProgramStatusInfo TerminalPaneContent::ProgramStatus() const
+    {
+        if (_isResult(_programStatus.State) && _control.IsProgramStatusAcknowledged())
+        {
+            // The result is old news. What's left is a program that's waiting for its next task, or nothing at all.
+            ProgramStatusInfo status{};
+            if (_programStatusActive)
+            {
+                status.State = ProgramState::Idle;
+                status.App = _programStatus.App;
+            }
+            return status;
+        }
+        return _programStatus;
+    }
+
+    // Method Description:
+    // - Returns true while there's a status from a program that's still around.
+    bool TerminalPaneContent::IsProgramStatusActive() const noexcept
+    {
+        return _programStatusActive && _programStatus.State != ProgramState::None;
+    }
+
+    // Method Description:
+    // - Call this when the user has seen the status. It doesn't raise ProgramStatusChanged.
+    void TerminalPaneContent::AcknowledgeProgramStatus()
+    {
+        if (_isResult(_programStatus.State))
+        {
+            _control.AcknowledgeProgramStatus();
+            _reportedState = ProgramStatus().State;
+        }
+    }
+
     void TerminalPaneContent::_controlReadOnlyChanged(const IInspectable&, const IInspectable&)
     {
         ReadOnlyChanged.raise(*this, nullptr);

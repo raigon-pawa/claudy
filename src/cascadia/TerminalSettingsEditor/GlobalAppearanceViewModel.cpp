@@ -98,6 +98,10 @@ namespace winrt::Microsoft::Terminal::Settings::Editor::implementation
         {
             return RS_(L"Globals_ThemeSystemLegacy/Content");
         }
+        else if (theme.Name() == L"claudy")
+        {
+            return L"Claudy";
+        }
         return theme.Name();
     }
 

@@ -228,6 +228,7 @@ namespace Microsoft::Console::VirtualTerminal
             FinalTermAction = 133,
             VsCodeAction = 633,
             ITerm2Action = 1337,
+            ProgramStatusReport = 7501,
             WTAction = 9001,
         };
 

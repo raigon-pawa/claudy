@@ -6,6 +6,7 @@
 #include "resource.h"
 #include "../types/inc/User32Utils.hpp"
 #include <WilErrorReporting.h>
+#include <WtExeUtils.h>
 
 using namespace winrt;
 using namespace winrt::Windows::UI;
@@ -100,6 +101,14 @@ int __stdcall wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int nCmdShow)
     // application. Unfortunately, that state is heritable. In short, if you start WT using cmd in
     // a weird way, ^C stops working _inside_ the terminal. Mad.
     SetConsoleCtrlHandler(NULL, FALSE);
+
+    // Claudy: This has to happen before any UI (including message boxes) and jump list work.
+    // It gives us our own taskbar group and jump list, separate from an installed Windows Terminal.
+    // Packaged apps already have an identity. TerminalApp's Jumplist.cpp must use the same ID.
+    if (!IsPackaged())
+    {
+        LOG_IF_FAILED(SetCurrentProcessExplicitAppUserModelID(L"Claudy.Terminal"));
+    }
 
     // Block the user from starting if they launched the incorrect architecture version of the project.
     // This should only be applicable to developer versions. The package installation process

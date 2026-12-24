@@ -19,13 +19,20 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
 
         <local:TabRowControl x:Name="TabRow"
                              Grid.Row="0"
+                             Grid.ColumnSpan="2"
                              KeyUp="_KeyDownHandler" />
 
         <StackPanel Grid.Row="1"
+                    Grid.ColumnSpan="2"
                     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
             <mux:InfoBar x:Name="CloseOnExitInfoBar"
                          x:Uid="CloseOnExitInfoBar"
@@ -50,6 +57,24 @@
                 <ImageBrush />
             </Grid.Background>
         </Grid>
+
+        <!--
+            The ClaudeSidebar is put in here when it's opened for the first time. If you change the width,
+            you also have to change the sidebarWidth in TerminalPage::ClaudeUiLaunchSize.
+        -->
+        <Border x:Name="ClaudeSidebarHost"
+                Grid.Row="2"
+                Grid.Column="1"
+                Width="300"
+                Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1,0,0,0"
+                Visibility="Collapsed" />
+
+        <local:ClaudeStatusBar x:Name="ClaudeStatusBarElement"
+                               Grid.Row="3"
+                               Grid.ColumnSpan="2"
+                               Visibility="Collapsed" />
 
         <!--
             GH#12775 et. al: After switching to ControlsV2, it seems that
@@ -148,6 +173,7 @@
 
         <local:CommandPalette x:Name="CommandPaletteElement"
                               Grid.Row="2"
+                              Grid.ColumnSpan="2"
                               VerticalAlignment="Stretch"
                               x:Load="False"
                               PreviewKeyDown="_KeyDownHandler"
@@ -155,6 +181,8 @@
 
         <local:SuggestionsControl x:Name="SuggestionsElement"
                                   Grid.Row="2"
+                                  Grid.RowSpan="2"
+                                  Grid.ColumnSpan="2"
                                   HorizontalAlignment="Left"
                                   VerticalAlignment="Top"
                                   x:Load="False"

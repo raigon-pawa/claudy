@@ -1,12 +1,22 @@
 {
-    // "defaultProfile" is filled in by CascadiaSettings, depending on
-    // what dynamic profiles are present during the first launch.
+    // This is the "Claudy PowerShell" profile.
+    "defaultProfile": "{bba32bd6-afc1-4396-a707-e9e66c223229}",
     "copyOnSelect": false,
     "copyFormatting": false,
     "profiles":
     {
         "list":
         [
+            {
+                "guid": "{bba32bd6-afc1-4396-a707-e9e66c223229}",
+                "name": "Claudy PowerShell",
+                "hidden": false
+            },
+            {
+                "guid": "{ea54a86b-13e2-4c5a-a4e6-21f4acc1004f}",
+                "name": "Claudy Cmd",
+                "hidden": false
+            },
             {
                 "guid": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
                 "name": "Windows PowerShell",
@@ -21,6 +31,21 @@
             }
         ]
     },
+    "newTabMenu":
+    [
+        { "type": "matchProfiles", "source": "Claudy.ClaudeCode" },
+        { "type": "remainingProfiles" },
+        { "type": "separator" },
+        {
+            "type": "folder",
+            "name": "Layouts",
+            "entries":
+            [
+                { "type": "action", "id": "Claudy.LayoutClaudeAndShell" },
+                { "type": "action", "id": "Claudy.LayoutTwoClaudes" }
+            ]
+        }
+    ],
     "keybindings":
     [
         { "id": "Terminal.CopyToClipboard", "keys": "ctrl+c" },

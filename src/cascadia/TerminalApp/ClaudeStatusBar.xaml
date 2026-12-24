@@ -1,0 +1,179 @@
+<!--
+    Copyright (c) Microsoft Corporation. All rights reserved. Licensed under
+    the MIT License. See LICENSE in the project root for license information.
+-->
+<UserControl x:Class="TerminalApp.ClaudeStatusBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="using:TerminalApp"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             AllowFocusOnInteraction="False"
+             IsTabStop="False"
+             mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <Style x:Key="StatusIconStyle"
+                   TargetType="FontIcon">
+                <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+                <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Margin" Value="0,0,6,0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+
+            <Style x:Key="StatusTextStyle"
+                   TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                <Setter Property="TextWrapping" Value="NoWrap" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+
+            <!--
+                None of these may take the focus from the terminal. The nextClaudeTab
+                action does the same with the keyboard.
+            -->
+            <Style x:Key="StatusButtonStyle"
+                   BasedOn="{StaticResource DefaultButtonStyle}"
+                   TargetType="Button">
+                <Setter Property="AllowFocusOnInteraction" Value="False" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="0" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="Padding" Value="8,0" />
+                <Setter Property="VerticalAlignment" Value="Stretch" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!--
+        If you change the height, you also have to change
+        the statusBarHeight in TerminalPage::ClaudeUiLaunchSize.
+    -->
+    <Grid x:Name="RootGrid"
+          MinHeight="24"
+          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+          BorderThickness="0,1,0,0"
+          SizeChanged="_sizeChanged">
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <Setter Property="Background" Value="{ThemeResource ApplicationPageBackgroundThemeBrush}" />
+            </Style>
+        </Grid.Style>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <!--  UpdateStatus gives this the same width as the first one, if there's a status.  -->
+            <ColumnDefinition x:Name="StatusColumn"
+                              Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <!--  Because this grid is left-aligned, the branch follows the directory instead of being pushed to the right.  -->
+        <Grid Grid.Column="0"
+              Margin="10,0,0,0"
+              HorizontalAlignment="Left">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid x:Name="DirectoryPanel"
+                  Grid.Column="0"
+                  Margin="0,0,14,0"
+                  Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <!--  E8B7 is the "Folder" glyph  -->
+                <FontIcon Grid.Column="0"
+                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                          Glyph="&#xE8B7;"
+                          Style="{StaticResource StatusIconStyle}" />
+                <TextBlock x:Name="DirectoryText"
+                           Grid.Column="1"
+                           Style="{StaticResource StatusTextStyle}" />
+            </Grid>
+
+            <StackPanel x:Name="BranchPanel"
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Visibility="Collapsed">
+                <!--  The symbol font has no glyph for a branch: This is one line that forks off another one.  -->
+                <Path Width="10"
+                      Height="12"
+                      Margin="0,0,6,0"
+                      VerticalAlignment="Center"
+                      AutomationProperties.AccessibilityView="Raw"
+                      Data="M2,1 L2,11 M2,8 C2,5 8,7 8,3 L8,1"
+                      Stroke="{ThemeResource TextFillColorSecondaryBrush}"
+                      StrokeEndLineCap="Round"
+                      StrokeStartLineCap="Round"
+                      StrokeThickness="1.5" />
+                <TextBlock x:Name="BranchText"
+                           MaxWidth="200"
+                           Style="{StaticResource StatusTextStyle}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid x:Name="StatusPanel"
+              Grid.Column="1"
+              Margin="14,0,10,0"
+              HorizontalAlignment="Right"
+              Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <!--  At most one of these is visible. The text says the same.  -->
+            <FontIcon x:Name="WorkingIcon"
+                      Grid.Column="0"
+                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                      Glyph="&#xE895;"
+                      Style="{StaticResource StatusIconStyle}"
+                      Visibility="Collapsed" />
+            <FontIcon x:Name="BlockedIcon"
+                      Grid.Column="0"
+                      Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                      Glyph="&#xE8C9;"
+                      Style="{StaticResource StatusIconStyle}"
+                      Visibility="Collapsed" />
+            <FontIcon x:Name="DoneIcon"
+                      Grid.Column="0"
+                      Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                      Glyph="&#xE73E;"
+                      Style="{StaticResource StatusIconStyle}"
+                      Visibility="Collapsed" />
+            <FontIcon x:Name="ErrorIcon"
+                      Grid.Column="0"
+                      Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                      Glyph="&#xE711;"
+                      Style="{StaticResource StatusIconStyle}"
+                      Visibility="Collapsed" />
+            <TextBlock x:Name="StatusText"
+                       Grid.Column="1"
+                       AutomationProperties.LiveSetting="Polite"
+                       Style="{StaticResource StatusTextStyle}" />
+        </Grid>
+
+        <StackPanel Grid.Column="2"
+                    Orientation="Horizontal">
+            <Button x:Name="WorkingButton"
+                    x:Uid="ClaudeStatusBarWorkingButton"
+                    Click="_workingClick"
+                    Style="{StaticResource StatusButtonStyle}"
+                    Visibility="Collapsed" />
+            <Button x:Name="WaitingButton"
+                    x:Uid="ClaudeStatusBarWaitingButton"
+                    Click="_waitingClick"
+                    FontWeight="SemiBold"
+                    Style="{StaticResource StatusButtonStyle}"
+                    Visibility="Collapsed" />
+        </StackPanel>
+    </Grid>
+</UserControl>

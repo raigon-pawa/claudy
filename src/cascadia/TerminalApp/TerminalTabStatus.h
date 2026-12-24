@@ -21,6 +21,11 @@ namespace winrt::TerminalApp::implementation
         WINRT_OBSERVABLE_PROPERTY(uint32_t, ProgressValue, PropertyChanged.raise);
         WINRT_OBSERVABLE_PROPERTY(bool, IsInputBroadcastActive, PropertyChanged.raise);
         WINRT_OBSERVABLE_PROPERTY(winrt::Windows::UI::Color, TabColorIndicator, PropertyChanged.raise);
+        WINRT_OBSERVABLE_PROPERTY(bool, IsClaudeWorking, PropertyChanged.raise);
+        WINRT_OBSERVABLE_PROPERTY(bool, IsClaudeBlocked, PropertyChanged.raise);
+        WINRT_OBSERVABLE_PROPERTY(bool, IsClaudeDone, PropertyChanged.raise);
+        WINRT_OBSERVABLE_PROPERTY(bool, IsClaudeError, PropertyChanged.raise);
+        WINRT_OBSERVABLE_PROPERTY(winrt::hstring, ClaudeStatusText, PropertyChanged.raise);
     };
 }
 

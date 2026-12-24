@@ -1,0 +1,309 @@
+<!--
+    Copyright (c) Microsoft Corporation. All rights reserved. Licensed under
+    the MIT License. See LICENSE in the project root for license information.
+-->
+<UserControl x:Class="TerminalApp.ClaudeSidebar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="using:TerminalApp"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:mux="using:Microsoft.UI.Xaml.Controls"
+             AutomationProperties.LocalizedControlType="pane"
+             mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+
+            <ResourceDictionary.ThemeDictionaries>
+                <!--  Same as in SnippetsPaneContent.xaml  -->
+                <ResourceDictionary x:Key="Dark">
+                    <x:Double x:Key="SidebarSecondaryOpacity">0.786</x:Double>
+                    <SolidColorBrush x:Key="SidebarIconBackground"
+                                     Color="Transparent" />
+                    <SolidColorBrush x:Key="SidebarBackground"
+                                     Color="#282828" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <x:Double x:Key="SidebarSecondaryOpacity">0.69</x:Double>
+                    <SolidColorBrush x:Key="SidebarIconBackground"
+                                     Color="Transparent" />
+                    <SolidColorBrush x:Key="SidebarBackground"
+                                     Color="#F9F9F9" />
+                </ResourceDictionary>
+                <!--
+                    List items are highlighted under the mouse. The texts in them have no color of their own, so that they
+                    follow the text color of the item. The icons do have one and thus need to bring their background along.
+                -->
+                <ResourceDictionary x:Key="HighContrast">
+                    <x:Double x:Key="SidebarSecondaryOpacity">1.0</x:Double>
+                    <StaticResource x:Key="SidebarIconBackground"
+                                    ResourceKey="SystemColorWindowColorBrush" />
+                    <StaticResource x:Key="SidebarBackground"
+                                    ResourceKey="SystemColorWindowColorBrush" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <Style x:Key="SectionHeaderStyle"
+                   TargetType="TextBlock">
+                <Setter Property="Margin" Value="12,16,12,4" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+            </Style>
+
+            <Style x:Key="EmptyTextStyle"
+                   TargetType="TextBlock">
+                <Setter Property="Margin" Value="12,4,12,4" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="TextWrapping" Value="WrapWholeWords" />
+            </Style>
+
+            <Style x:Key="CommandButtonStyle"
+                   BasedOn="{StaticResource DefaultButtonStyle}"
+                   TargetType="Button">
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="Padding" Value="8,5,8,6" />
+                <Setter Property="FontSize" Value="12" />
+            </Style>
+
+            <Style x:Key="ListItemStyle"
+                   BasedOn="{StaticResource DefaultListViewItemStyle}"
+                   TargetType="ListViewItem">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="MinHeight" Value="32" />
+                <Setter Property="Padding" Value="8,6,8,6" />
+            </Style>
+
+            <DataTemplate x:Key="TabTemplate"
+                          x:DataType="local:ClaudeSidebarTab">
+                <Grid AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}"
+                      ColumnSpacing="8"
+                      ToolTipService.ToolTip="{x:Bind AccessibleName, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="16" />
+                        <!--  status icon  -->
+                        <ColumnDefinition Width="*" />
+                        <!--  title and status  -->
+                        <ColumnDefinition Width="6" />
+                        <!--  active tab indicator  -->
+                    </Grid.ColumnDefinitions>
+
+                    <!--  At most one of these is visible. The glyphs are the same as in TabHeaderControl.xaml.  -->
+                    <Grid Grid.Column="0"
+                          Height="16"
+                          Background="{ThemeResource SidebarIconBackground}"
+                          VerticalAlignment="Center">
+                        <mux:ProgressRing Width="14"
+                                          Height="14"
+                                          MinWidth="0"
+                                          MinHeight="0"
+                                          AutomationProperties.AccessibilityView="Raw"
+                                          Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                          IsActive="{x:Bind IsWorking, Mode=OneWay}"
+                                          Visibility="{x:Bind IsWorking, Mode=OneWay}" />
+                        <FontIcon AutomationProperties.AccessibilityView="Raw"
+                                  FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                  FontSize="12"
+                                  Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                  Glyph="&#xE8C9;"
+                                  Visibility="{x:Bind IsBlocked, Mode=OneWay}" />
+                        <FontIcon AutomationProperties.AccessibilityView="Raw"
+                                  FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                  FontSize="12"
+                                  Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                  Glyph="&#xE711;"
+                                  Visibility="{x:Bind IsError, Mode=OneWay}" />
+                        <FontIcon AutomationProperties.AccessibilityView="Raw"
+                                  FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                  FontSize="12"
+                                  Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                                  Glyph="&#xE73E;"
+                                  Visibility="{x:Bind IsDone, Mode=OneWay}" />
+                        <Ellipse Width="6"
+                                 Height="6"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Fill="{ThemeResource TextFillColorSecondaryBrush}"
+                                 Visibility="{x:Bind IsIdle, Mode=OneWay}" />
+                    </Grid>
+
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center">
+                        <TextBlock AutomationProperties.AccessibilityView="Raw"
+                                   FontSize="13"
+                                   MaxLines="1"
+                                   Text="{x:Bind Title, Mode=OneWay}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock AutomationProperties.AccessibilityView="Raw"
+                                   FontSize="12"
+                                   MaxLines="1"
+                                   Opacity="{ThemeResource SidebarSecondaryOpacity}"
+                                   Text="{x:Bind Status, Mode=OneWay}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <Border Grid.Column="2"
+                            Width="3"
+                            Height="16"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Background="{ThemeResource SystemControlForegroundAccentBrush}"
+                            CornerRadius="1.5"
+                            Visibility="{x:Bind IsActive, Mode=OneWay}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="SessionTemplate"
+                          x:DataType="local:ClaudeSidebarSession">
+                <Grid AutomationProperties.Name="{x:Bind AccessibleName}"
+                      ColumnSpacing="8"
+                      ToolTipService.ToolTip="{x:Bind AccessibleName}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <!--  title  -->
+                        <ColumnDefinition Width="Auto" />
+                        <!--  time  -->
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               VerticalAlignment="Center"
+                               AutomationProperties.AccessibilityView="Raw"
+                               FontSize="13"
+                               MaxLines="1"
+                               Text="{x:Bind Title}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1"
+                               VerticalAlignment="Center"
+                               AutomationProperties.AccessibilityView="Raw"
+                               FontSize="12"
+                               Opacity="{ThemeResource SidebarSecondaryOpacity}"
+                               Text="{x:Bind Time}" />
+                </Grid>
+            </DataTemplate>
+
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!--  Clicking on the empty space or a button shouldn't take the focus away from the terminal.  -->
+    <Grid AllowFocusOnInteraction="False"
+          Background="{ThemeResource SidebarBackground}"
+          Loaded="_loaded"
+          Unloaded="_unloaded">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Uid="ClaudeSidebarTitle"
+                   Grid.Row="0"
+                   Margin="12,8,44,8"
+                   VerticalAlignment="Center"
+                   AutomationProperties.HeadingLevel="Level1"
+                   FontSize="14"
+                   FontWeight="SemiBold"
+                   TextTrimming="CharacterEllipsis" />
+
+        <Grid Grid.Row="1"
+              Margin="12,0,12,0"
+              ColumnSpacing="6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="_newButton"
+                    x:Uid="ClaudeSidebarNewButton"
+                    Grid.Column="0"
+                    Click="_newClick"
+                    Style="{StaticResource CommandButtonStyle}">
+                <TextBlock x:Uid="ClaudeSidebarNewButtonText"
+                           TextTrimming="CharacterEllipsis" />
+            </Button>
+            <Button x:Uid="ClaudeSidebarContinueButton"
+                    Grid.Column="1"
+                    Click="_continueClick"
+                    Style="{StaticResource CommandButtonStyle}">
+                <TextBlock x:Uid="ClaudeSidebarContinueButtonText"
+                           TextTrimming="CharacterEllipsis" />
+            </Button>
+            <Button x:Uid="ClaudeSidebarResumeButton"
+                    Grid.Column="2"
+                    Click="_resumeClick"
+                    Style="{StaticResource CommandButtonStyle}">
+                <TextBlock x:Uid="ClaudeSidebarResumeButtonText"
+                           TextTrimming="CharacterEllipsis" />
+            </Button>
+        </Grid>
+
+        <ScrollViewer Grid.Row="2"
+                      HorizontalScrollMode="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="0,0,0,12">
+                <TextBlock x:Name="_tabsHeader"
+                           x:Uid="ClaudeSidebarTabsHeader"
+                           Style="{StaticResource SectionHeaderStyle}" />
+                <TextBlock x:Name="_tabsEmpty"
+                           x:Uid="ClaudeSidebarTabsEmpty"
+                           Style="{StaticResource EmptyTextStyle}" />
+                <ListView x:Name="_tabsList"
+                          Margin="4,0,4,0"
+                          AllowFocusOnInteraction="True"
+                          IsItemClickEnabled="True"
+                          ItemClick="_tabClick"
+                          ItemContainerStyle="{StaticResource ListItemStyle}"
+                          ItemTemplate="{StaticResource TabTemplate}"
+                          ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                          ScrollViewer.VerticalScrollMode="Disabled"
+                          SelectionMode="None"
+                          Visibility="Collapsed">
+                    <!--  The default ones would replay the entrance animation on every update.  -->
+                    <ListView.ItemContainerTransitions>
+                        <TransitionCollection />
+                    </ListView.ItemContainerTransitions>
+                </ListView>
+
+                <TextBlock x:Name="_sessionsHeader"
+                           Style="{StaticResource SectionHeaderStyle}" />
+                <TextBlock x:Name="_sessionsEmpty"
+                           Style="{StaticResource EmptyTextStyle}" />
+                <ListView x:Name="_sessionsList"
+                          Margin="4,0,4,0"
+                          AllowFocusOnInteraction="True"
+                          IsItemClickEnabled="True"
+                          ItemClick="_sessionClick"
+                          ItemContainerStyle="{StaticResource ListItemStyle}"
+                          ItemTemplate="{StaticResource SessionTemplate}"
+                          ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                          ScrollViewer.VerticalScrollMode="Disabled"
+                          SelectionMode="None"
+                          Visibility="Collapsed">
+                    <ListView.ItemContainerTransitions>
+                        <TransitionCollection />
+                    </ListView.ItemContainerTransitions>
+                </ListView>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!--  This is at the end, so that it's also the last one in the tab order.  -->
+        <Button x:Uid="ClaudeSidebarCloseButton"
+                Grid.Row="0"
+                Width="32"
+                Height="32"
+                Margin="0,8,8,8"
+                Padding="0"
+                HorizontalAlignment="Right"
+                Background="Transparent"
+                BorderBrush="Transparent"
+                Click="_closeClick">
+            <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                      FontSize="10"
+                      Glyph="&#xE8BB;" />
+        </Button>
+    </Grid>
+
+</UserControl>

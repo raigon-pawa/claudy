@@ -29,6 +29,62 @@ namespace winrt
 
 namespace winrt::TerminalApp::implementation
 {
+    static constexpr int _claudeStatePriority(const ProgramState state) noexcept
+    {
+        switch (state)
+        {
+        case ProgramState::Blocked:
+            return 5;
+        case ProgramState::Error:
+            return 4;
+        case ProgramState::Working:
+            return 3;
+        case ProgramState::Done:
+            return 2;
+        case ProgramState::Idle:
+            return 1;
+        default:
+            return 0;
+        }
+    }
+
+    // Returns an empty string for the states that we don't show.
+    static winrt::hstring _claudeStateName(const ProgramState state)
+    {
+        switch (state)
+        {
+        case ProgramState::Blocked:
+            return RS_(L"ClaudeTabStatusBlocked");
+        case ProgramState::Error:
+            return RS_(L"ClaudeTabStatusError");
+        case ProgramState::Working:
+            return RS_(L"ClaudeTabStatusWorking");
+        case ProgramState::Done:
+            return RS_(L"ClaudeTabStatusDone");
+        default:
+            return {};
+        }
+    }
+
+    // A message can be up to 2048 bytes long, which is a bit much for a tooltip.
+    static winrt::hstring _claudeMessageExcerpt(const winrt::hstring& message)
+    {
+        static constexpr size_t maxLength = 200;
+
+        std::wstring_view text{ message };
+        if (text.size() <= maxLength)
+        {
+            return message;
+        }
+
+        text = text.substr(0, maxLength);
+        if (IS_HIGH_SURROGATE(text.back()))
+        {
+            text.remove_suffix(1);
+        }
+        return winrt::hstring{ std::wstring{ text } + L"\x2026" };
+    }
+
     Tab::Tab(std::shared_ptr<Pane> rootPane)
     {
         _rootPane = rootPane;
@@ -121,6 +177,130 @@ namespace winrt::TerminalApp::implementation
     {
         ShowBellIndicator(false);
         _bellIndicatorTimer.Stop();
+    }
+
+    // Method Description:
+    // - Reduces the statuses that the programs in our panes reported (see OSC 7501) to
+    //   the most important one, and shows that in the tab. The active pane wins a tie.
+    // - Must be called whenever a pane's status or our set of panes changes.
+    // Arguments:
+    // - <none>
+    // Return Value:
+    // - <none>
+    void Tab::_UpdateClaudeStatus()
+    {
+        ASSERT_UI_THREAD();
+
+        ProgramStatusInfo status{};
+        auto hasResult = false;
+
+        if (_rootPane)
+        {
+            _rootPane->WalkTree([&](const std::shared_ptr<Pane>& pane) {
+                if (const auto terminal{ pane->GetContent().try_as<TerminalApp::TerminalPaneContent>() })
+                {
+                    auto paneStatus = terminal.ProgramStatus();
+                    hasResult = hasResult || paneStatus.State == ProgramState::Done || paneStatus.State == ProgramState::Error;
+
+                    const auto priority = _claudeStatePriority(paneStatus.State);
+                    const auto currentPriority = _claudeStatePriority(status.State);
+                    if (priority > currentPriority || (priority == currentPriority && pane == _activePane))
+                    {
+                        status = std::move(paneStatus);
+                    }
+                }
+            });
+        }
+
+        // Just like the bell indicator, results go away on their own if the user is already looking at
+        // this tab. Otherwise, they're shown until the user gets here.
+        if (hasResult && _windowActivated && _focused())
+        {
+            if (!_claudeResultTimer)
+            {
+                _claudeResultTimer.Interval(std::chrono::milliseconds(2000));
+                _claudeResultTimer.Tick({ get_weak(), &Tab::_ClaudeResultTimerTick });
+            }
+            if (!_claudeResultTimer.IsEnabled())
+            {
+                _claudeResultTimer.Start();
+            }
+        }
+
+        if (_claudeStatus == status)
+        {
+            return;
+        }
+
+        const auto textChanged = _claudeStatus.State != status.State || _claudeStatus.Message != status.Message;
+        _claudeStatus = std::move(status);
+
+        if (textChanged)
+        {
+            auto text{ _claudeStateName(_claudeStatus.State) };
+            if (!text.empty() && !_claudeStatus.Message.empty())
+            {
+                text = til::hstring_format(FMT_COMPILE(L"{}: {}"), text, _claudeMessageExcerpt(_claudeStatus.Message));
+            }
+
+            _tabStatus.ClaudeStatusText(text);
+            _tabStatus.IsClaudeWorking(_claudeStatus.State == ProgramState::Working);
+            _tabStatus.IsClaudeBlocked(_claudeStatus.State == ProgramState::Blocked);
+            _tabStatus.IsClaudeDone(_claudeStatus.State == ProgramState::Done);
+            _tabStatus.IsClaudeError(_claudeStatus.State == ProgramState::Error);
+
+            _UpdateToolTip();
+            _UpdateAutomationProperties();
+        }
+
+        ClaudeStatusChanged.raise(*this, nullptr);
+    }
+
+    bool Tab::HasClaudeCode() const
+    {
+        ASSERT_UI_THREAD();
+
+        return _rootPane && _rootPane->WalkTree([](const std::shared_ptr<Pane>& pane) -> bool {
+            const auto terminal{ pane->GetContent().try_as<TerminalApp::TerminalPaneContent>() };
+            const auto profile{ terminal ? terminal.GetProfile() : nullptr };
+            return profile && profile.Source() == ClaudeCodeProfileSource &&
+                   terminal.GetTermControl().ConnectionState() < ConnectionState::Closed;
+        });
+    }
+
+    // Method Description:
+    // - Stops showing the Done and Error statuses of all our panes, because the user has seen them.
+    //   Anything else is unaffected: It's shown for as long as it's true.
+    // Arguments:
+    // - <none>
+    // Return Value:
+    // - <none>
+    void Tab::_AcknowledgeClaudeStatus()
+    {
+        ASSERT_UI_THREAD();
+
+        if (_rootPane)
+        {
+            _rootPane->WalkTree([](const std::shared_ptr<Pane>& pane) {
+                if (const auto terminal{ pane->GetContent().try_as<TerminalApp::TerminalPaneContent>() })
+                {
+                    terminal.AcknowledgeProgramStatus();
+                }
+            });
+        }
+
+        _UpdateClaudeStatus();
+    }
+
+    void Tab::_ClaudeResultTimerTick(const Windows::Foundation::IInspectable& /*sender*/, const Windows::Foundation::IInspectable& /*e*/)
+    {
+        _claudeResultTimer.Stop();
+
+        // If the user has left in the meantime, the result stays until they're back.
+        if (_windowActivated && _focused())
+        {
+            _AcknowledgeClaudeStatus();
+        }
     }
 
     // Method Description:
@@ -272,6 +452,15 @@ namespace winrt::TerminalApp::implementation
         textBlock.TextAlignment(WUX::TextAlignment::Center);
         textBlock.Inlines().Append(titleRun);
 
+        // This contains text from the program in the terminal. It must only ever be shown as plain text.
+        if (const auto claudeStatusText{ _tabStatus.ClaudeStatusText() }; !claudeStatusText.empty())
+        {
+            auto claudeStatusRun = WUX::Documents::Run();
+            claudeStatusRun.Text(claudeStatusText);
+            textBlock.Inlines().Append(WUX::Documents::LineBreak{});
+            textBlock.Inlines().Append(claudeStatusRun);
+        }
+
         if (!_keyChord.empty())
         {
             auto keyChordRun = WUX::Documents::Run();
@@ -284,6 +473,20 @@ namespace winrt::TerminalApp::implementation
         WUX::Controls::ToolTip toolTip{};
         toolTip.Content(textBlock);
         WUX::Controls::ToolTipService::SetToolTip(TabViewItem(), toolTip);
+    }
+
+    // Method Description:
+    // - Sets what screen readers say about this tab: its title and what Claude is up to.
+    // Arguments:
+    // - <none>
+    // Return Value:
+    // - <none>
+    void Tab::_UpdateAutomationProperties()
+    {
+        const auto claudeState{ _claudeStateName(_claudeStatus.State) };
+        const auto name{ claudeState.empty() ? Title() : til::hstring_format(FMT_COMPILE(L"{}, {}"), Title(), claudeState) };
+        Automation::AutomationProperties::SetName(TabViewItem(), name);
+        Automation::AutomationProperties::SetHelpText(TabViewItem(), claudeState.empty() ? winrt::hstring{} : _claudeMessageExcerpt(_claudeStatus.Message));
     }
 
     // Method Description:
@@ -332,6 +535,9 @@ namespace winrt::TerminalApp::implementation
                 _AttachEventHandlersToContent(pane->Id().value(), content);
             }
         });
+
+        // If we were made from another tab's pane, it may already have a status.
+        _UpdateClaudeStatus();
     }
 
     // Method Description:
@@ -362,6 +568,26 @@ namespace winrt::TerminalApp::implementation
             {
                 ShowBellIndicator(false);
             }
+            // If the window is in the background, the user hasn't seen anything yet.
+            if (_windowActivated)
+            {
+                _AcknowledgeClaudeStatus();
+            }
+        }
+    }
+
+    // Method Description:
+    // - Must be called when our window is activated or deactivated. _focusState alone isn't enough
+    //   to tell if the user can see us, because a tab can be selected in a background window.
+    void Tab::WindowActivated(const bool activated)
+    {
+        ASSERT_UI_THREAD();
+
+        _windowActivated = activated;
+        if (activated)
+        {
+            // If there's a result, the user gets a moment to notice it.
+            _UpdateClaudeStatus();
         }
     }
 
@@ -531,7 +757,7 @@ namespace winrt::TerminalApp::implementation
 
         // Update the control to reflect the changed title
         _headerControl.Title(activeTitle);
-        Automation::AutomationProperties::SetName(TabViewItem(), activeTitle);
+        _UpdateAutomationProperties();
         _UpdateToolTip();
     }
 
@@ -1199,6 +1425,26 @@ namespace winrt::TerminalApp::implementation
         if (const auto& terminal{ content.try_as<TerminalApp::TerminalPaneContent>() })
         {
             events.RestartTerminalRequested = terminal.RestartTerminalRequested(winrt::auto_revoke, { get_weak(), &Tab::_bubbleRestartTerminalRequested });
+
+            // This is raised on the UI thread and has already been throttled.
+            events.ProgramStatusChanged = terminal.ProgramStatusChanged(
+                winrt::auto_revoke,
+                [weakThis](auto&&, auto&&) {
+                    if (const auto tab{ weakThis.get() })
+                    {
+                        tab->_UpdateClaudeStatus();
+                        // The progress ring depends on whether there's a status.
+                        tab->_UpdateProgressState();
+                    }
+                });
+            events.ProgramNeedsAttention = terminal.ProgramNeedsAttention(
+                winrt::auto_revoke,
+                [weakThis](const auto& sender, auto&&) {
+                    if (const auto tab{ weakThis.get() })
+                    {
+                        tab->ClaudeNeedsAttention.raise(*tab, sender.template as<TerminalApp::TerminalPaneContent>());
+                    }
+                });
         }
 
         if (_tabStatus.IsInputBroadcastActive())
@@ -1238,6 +1484,38 @@ namespace winrt::TerminalApp::implementation
     }
 
     // Method Description:
+    // - Like GetCombinedTaskbarState, but without the panes that report their status with OSC 7501.
+    //   The tab shows that status instead and shouldn't have two spinners for the same thing.
+    // Arguments:
+    // - <none>
+    // Return Value:
+    // - The state that the progress ring in our tab header should show.
+    winrt::TerminalApp::TaskbarState Tab::_GetProgressRingState() const
+    {
+        ASSERT_UI_THREAD();
+
+        auto state{ winrt::make<winrt::TerminalApp::implementation::TaskbarState>() };
+        if (_rootPane)
+        {
+            _rootPane->WalkTree([&](const std::shared_ptr<Pane>& pane) {
+                const auto content{ pane->GetContent() };
+                const auto terminal{ content.try_as<TerminalApp::TerminalPaneContent>() };
+                if (!content || (terminal && terminal.IsProgramStatusActive()))
+                {
+                    return;
+                }
+
+                const auto paneState{ winrt::make<winrt::TerminalApp::implementation::TaskbarState>(content.TaskbarState(), content.TaskbarProgress()) };
+                if (TerminalApp::implementation::TaskbarState::ComparePriority(paneState, state))
+                {
+                    state = paneState;
+                }
+            });
+        }
+        return state;
+    }
+
+    // Method Description:
     // - This should be called on the UI thread. If you don't, then it might
     //   silently do nothing.
     // - Update our TabStatus to reflect the progress state of the currently
@@ -1252,7 +1530,7 @@ namespace winrt::TerminalApp::implementation
     // - <none>
     void Tab::_UpdateProgressState()
     {
-        const auto state{ GetCombinedTaskbarState() };
+        const auto state{ _GetProgressRingState() };
 
         const auto taskbarState = state.State();
         // The progress of the control changed, but not necessarily the progress of the tab.
@@ -1339,6 +1617,7 @@ namespace winrt::TerminalApp::implementation
         // Update our own title text to match the newly-active pane.
         UpdateTitle();
         _UpdateProgressState();
+        _UpdateClaudeStatus();
         _UpdateConnectionClosedState();
 
         // We need to move the pane to the top of our mru list
@@ -1428,6 +1707,9 @@ namespace winrt::TerminalApp::implementation
                 {
                     tab->ShowBellIndicator(false);
                 }
+                // This also happens when the user returns to our window, so leave them a moment
+                // to notice the result. If they've switched to this tab, it's already gone.
+                tab->_UpdateClaudeStatus();
             }
         });
 
@@ -1474,6 +1756,9 @@ namespace winrt::TerminalApp::implementation
                         }
                     }
                 }
+
+                // The closed pane has no content anymore, and thus no status either.
+                tab->_UpdateClaudeStatus();
             }
         });
 

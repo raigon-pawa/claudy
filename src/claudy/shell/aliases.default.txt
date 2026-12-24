@@ -1,0 +1,15 @@
+;= Claudy aliases for cmd.exe, one name=command per line. Lines starting with ; are notes.
+;= $* is everything typed after the alias, $1 to $9 are single words, & joins commands.
+;= Change them with the alias command, or edit this file and run: alias /reload
+cc=claude $*
+ccc=claude --continue $*
+ccr=claude --resume $*
+gs=git status $*
+gd=git diff $*
+gl=git log --oneline --graph --decorate $*
+ll=dir /a $*
+e.=explorer .
+..=cd ..
+...=cd ..\..
+clear=cls
+unalias=alias /d $*

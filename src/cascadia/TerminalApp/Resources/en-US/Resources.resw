@@ -141,7 +141,7 @@
     <value>Settings could not be reloaded from file. Check for syntax errors, including trailing commas.</value>
   </data>
   <data name="UsingDefaultSettingsText" xml:space="preserve">
-    <value>Temporarily using the Windows Terminal default settings.</value>
+    <value>Temporarily using the Claudy default settings.</value>
   </data>
   <data name="InitialJsonParseErrorTitle" xml:space="preserve">
     <value>Failed to load settings</value>
@@ -472,12 +472,16 @@
     <value>Version:</value>
     <comment>This is the heading for a version number label</comment>
   </data>
+  <data name="AboutDialog_ForkNotice.Text" xml:space="preserve">
+    <value>Claudy is an unofficial fork of Windows Terminal, which is Copyright (c) Microsoft Corporation and licensed under the MIT License. It is not affiliated with or endorsed by Microsoft or Anthropic.</value>
+    <comment>{Locked="Claudy","Windows Terminal","Microsoft","Microsoft Corporation","MIT","Anthropic"} Shown in the About dialog below the version number</comment>
+  </data>
   <data name="AboutDialog_SourceCodeLink.Content" xml:space="preserve">
-    <value>Source code</value>
+    <value>Windows Terminal source code</value>
     <comment>A hyperlink name for the Terminal's documentation</comment>
   </data>
   <data name="AboutDialog_DocumentationLink.Content" xml:space="preserve">
-    <value>Documentation</value>
+    <value>Windows Terminal documentation</value>
     <comment>A hyperlink name for user documentation</comment>
   </data>
   <data name="AboutDialog_ReleaseNotesLink.Content" xml:space="preserve">
@@ -734,7 +738,7 @@
     <value>Command palette</value>
   </data>
   <data name="NotificationIconFocusTerminal" xml:space="preserve">
-    <value>Focus Terminal</value>
+    <value>Focus Claudy</value>
     <comment>This is displayed as a label for the context menu item that focuses the terminal.</comment>
   </data>
   <data name="NotificationIconWindowSubmenu" xml:space="preserve">
@@ -763,7 +767,7 @@
     <value>Don't show again</value>
   </data>
   <data name="ElevationShield.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>This Terminal window is running as administrator</value>
+    <value>This Claudy window is running as administrator</value>
   </data>
   <data name="CommandPalette_MatchesAvailable" xml:space="preserve">
     <value>Suggestions found: {0}</value>
@@ -924,5 +928,165 @@
   </data>
   <data name="InvalidRegex" xml:space="preserve">
     <value>An invalid regular expression was found.</value>
+  </data>
+  <data name="ClaudeSidebar_Name" xml:space="preserve">
+    <value>Claude Code sidebar</value>
+    <comment>{Locked="Claude Code"} Read out by screen readers. The name of the panel at the side of the window</comment>
+  </data>
+  <data name="ClaudeSidebarTitle.Text" xml:space="preserve">
+    <value>Claude Code</value>
+    <comment>{Locked} Title of the panel at the side of the window</comment>
+  </data>
+  <data name="ClaudeSidebarCloseButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Close sidebar</value>
+  </data>
+  <data name="ClaudeSidebarCloseButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Close sidebar</value>
+  </data>
+  <data name="ClaudeSidebarNewButtonText.Text" xml:space="preserve">
+    <value>New</value>
+    <comment>Short label of a button that starts a new Claude Code session</comment>
+  </data>
+  <data name="ClaudeSidebarNewButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Start a new Claude Code session in this folder</value>
+    <comment>{Locked="Claude Code"}</comment>
+  </data>
+  <data name="ClaudeSidebarNewButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>New Claude Code session</value>
+    <comment>{Locked="Claude Code"} Read out by screen readers</comment>
+  </data>
+  <data name="ClaudeSidebarContinueButtonText.Text" xml:space="preserve">
+    <value>Continue</value>
+    <comment>Short label of a button that continues the latest Claude Code session</comment>
+  </data>
+  <data name="ClaudeSidebarContinueButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Continue the latest session in this folder</value>
+  </data>
+  <data name="ClaudeSidebarContinueButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Continue the latest session</value>
+    <comment>Read out by screen readers</comment>
+  </data>
+  <data name="ClaudeSidebarResumeButtonText.Text" xml:space="preserve">
+    <value>Resume...</value>
+    <comment>Short label of a button that lets the user choose which Claude Code session to resume</comment>
+  </data>
+  <data name="ClaudeSidebarResumeButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Choose a session to resume</value>
+  </data>
+  <data name="ClaudeSidebarResumeButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Choose a session to resume</value>
+    <comment>Read out by screen readers</comment>
+  </data>
+  <data name="ClaudeSidebarTabsHeader.Text" xml:space="preserve">
+    <value>Open sessions</value>
+    <comment>Header of the list of tabs in which Claude Code is running</comment>
+  </data>
+  <data name="ClaudeSidebarTabsEmpty.Text" xml:space="preserve">
+    <value>Tabs with Claude Code in them show up here. Those waiting for you come first.</value>
+    <comment>{Locked="Claude Code"} Shown instead of the list of open sessions</comment>
+  </data>
+  <data name="ClaudeSidebar_RecentSessions" xml:space="preserve">
+    <value>Recent sessions</value>
+    <comment>Header of the list of earlier Claude Code sessions, if the current folder is not known</comment>
+  </data>
+  <data name="ClaudeSidebar_RecentSessionsIn" xml:space="preserve">
+    <value>Recent sessions in {0}</value>
+    <comment>Header of the list of earlier Claude Code sessions. {0} is the name of a folder</comment>
+  </data>
+  <data name="ClaudeSidebar_NoSessions" xml:space="preserve">
+    <value>There are no sessions in this folder yet.</value>
+    <comment>Shown instead of the list of recent sessions</comment>
+  </data>
+  <data name="ClaudeSidebar_NoDirectory" xml:space="preserve">
+    <value>The sessions of the terminal's current folder will show up here.</value>
+    <comment>Shown instead of the list of recent sessions, if the current folder is not known</comment>
+  </data>
+  <data name="ClaudeSidebar_NoStatus" xml:space="preserve">
+    <value>No status yet</value>
+    <comment>Shown below the title of a tab, if Claude Code hasn't reported what it's doing</comment>
+  </data>
+  <data name="ClaudeSidebar_UntitledSession" xml:space="preserve">
+    <value>Untitled session</value>
+    <comment>Shown instead of the title of a Claude Code session, if there is none</comment>
+  </data>
+  <data name="ClaudeSidebar_SessionName" xml:space="preserve">
+    <value>{0}, {1} {2}</value>
+    <comment>Tooltip and screen reader text of a session. {0} is its title, {1} is a date and {2} is a time</comment>
+  </data>
+  <data name="ClaudeSidebar_TabName" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Tooltip and screen reader text of a tab. {0} is its title and {1} is what Claude is doing, for instance "Waiting for you"</comment>
+  </data>
+  <data name="ClaudeSidebar_ActiveTabName" xml:space="preserve">
+    <value>{0}, {1}, current tab</value>
+    <comment>Tooltip and screen reader text of the tab that is currently shown. {0} is its title and {1} is what Claude is doing, for instance "Waiting for you"</comment>
+  </data>
+  <data name="ClaudeStatus_Blocked" xml:space="preserve">
+    <value>Waiting for you</value>
+    <comment>What Claude is doing: It has a question or needs a permission</comment>
+  </data>
+  <data name="ClaudeStatus_Working" xml:space="preserve">
+    <value>Working</value>
+    <comment>What Claude is doing</comment>
+  </data>
+  <data name="ClaudeStatus_Done" xml:space="preserve">
+    <value>Done</value>
+    <comment>What Claude is doing: It finished its task</comment>
+  </data>
+  <data name="ClaudeStatus_Error" xml:space="preserve">
+    <value>Stopped with an error</value>
+    <comment>What Claude is doing: It cannot continue</comment>
+  </data>
+  <data name="ClaudeStatus_Idle" xml:space="preserve">
+    <value>Ready</value>
+    <comment>What Claude is doing: Nothing. It is ready for the next task</comment>
+  </data>
+  <data name="ClaudeStatus_WithMessage" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>{0} is what Claude is doing, for instance "Waiting for you". {1} is a message with more details</comment>
+  </data>
+  <data name="ClaudeTabStatusBlocked" xml:space="preserve">
+    <value>Claude is waiting for you</value>
+    <comment>{Locked="Claude"} Shown in the tooltip of a tab and read out by screen readers</comment>
+  </data>
+  <data name="ClaudeTabStatusWorking" xml:space="preserve">
+    <value>Claude is working</value>
+    <comment>{Locked="Claude"} Shown in the tooltip of a tab and read out by screen readers</comment>
+  </data>
+  <data name="ClaudeTabStatusDone" xml:space="preserve">
+    <value>Claude is done</value>
+    <comment>{Locked="Claude"} Shown in the tooltip of a tab and read out by screen readers</comment>
+  </data>
+  <data name="ClaudeTabStatusError" xml:space="preserve">
+    <value>Claude stopped with an error</value>
+    <comment>{Locked="Claude"} Shown in the tooltip of a tab and read out by screen readers</comment>
+  </data>
+  <data name="ClaudeStatusBar_WorkingProgress" xml:space="preserve">
+    <value>Working ({0}%)</value>
+    <comment>What Claude is doing. {0} is a number from 1 to 100</comment>
+  </data>
+  <data name="ClaudeStatusBar_Directory" xml:space="preserve">
+    <value>Current folder: {0}</value>
+    <comment>Tooltip and screen reader text. {0} is a path</comment>
+  </data>
+  <data name="ClaudeStatusBar_Branch" xml:space="preserve">
+    <value>Git branch: {0}</value>
+    <comment>{Locked="Git"} Tooltip and screen reader text. {0} is the name of a branch</comment>
+  </data>
+  <data name="ClaudeStatusBar_WorkingCount" xml:space="preserve">
+    <value>{0} working</value>
+    <comment>Button in the status bar. {0} is the number of tabs in which Claude is working</comment>
+  </data>
+  <data name="ClaudeStatusBar_WaitingCount" xml:space="preserve">
+    <value>{0} waiting</value>
+    <comment>Button in the status bar. {0} is the number of tabs in which Claude is waiting for the user</comment>
+  </data>
+  <data name="ClaudeStatusBarWorkingButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to the next tab in which Claude is working</value>
+    <comment>{Locked="Claude"}</comment>
+  </data>
+  <data name="ClaudeStatusBarWaitingButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to the next tab in which Claude is waiting for you</value>
+    <comment>{Locked="Claude"}</comment>
   </data>
 </root>

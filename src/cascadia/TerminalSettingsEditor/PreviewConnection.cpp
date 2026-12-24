@@ -14,7 +14,7 @@ static constexpr std::wstring_view PromptTextPowerline{ L"\x1b[49;34m\xe0b6\x1b[
 static constexpr std::wstring_view PreviewText{
     L"\x001b"
     L"c" // Hard Reset (RIS); on separate lines to avoid becoming 0x01BC
-    L"Windows Terminal\r\n"
+    L"Claudy\r\n"
     L"{0}\x1b[93m" L"git\x1b[m diff \x1b[90m-w\x1b[m\r\n"
     L"\x1b[1m" L"diff --git a/win b/win\x1b[m\r\n"
     L"\x1b[36m@@ -1 +1 @@\x1b[m\r\n"

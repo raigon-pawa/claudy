@@ -209,7 +209,15 @@ namespace winrt::Microsoft::Terminal::Settings::Model::implementation
 
         if (!Commandline().empty())
         {
-            fmt::format_to(std::back_inserter(str), FMT_COMPILE(L"-- \"{}\" "), Commandline());
+            if (AppendCommandLine())
+            {
+                // These are arguments for the profile's commandline. In quotes they'd arrive there as a single one.
+                fmt::format_to(std::back_inserter(str), FMT_COMPILE(L"--appendCommandLine -- {} "), Commandline());
+            }
+            else
+            {
+                fmt::format_to(std::back_inserter(str), FMT_COMPILE(L"-- \"{}\" "), Commandline());
+            }
         }
 
         if (str.empty())

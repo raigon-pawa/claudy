@@ -1,0 +1,23 @@
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT license.
+
+namespace TerminalApp
+{
+    // The slim bar at the bottom of the window. TerminalPage tells it what to show. All
+    // texts may come from whatever runs in the terminal and are shown as plain text.
+    [default_interface] runtimeclass ClaudeStatusBar : Windows.UI.Xaml.Controls.UserControl
+    {
+        ClaudeStatusBar();
+
+        void UpdateDirectory(String directory);
+        void UpdateBranch(String branch);
+        void UpdateStatus(Microsoft.Terminal.Control.ProgramStatusInfo status);
+        void UpdateCounts(UInt32 working, UInt32 waiting);
+
+        // If the background is null, the one of the current system theme is used.
+        void UpdateColors(Windows.UI.Xaml.Media.Brush background, Windows.UI.Xaml.ElementTheme theme);
+
+        event Windows.Foundation.TypedEventHandler<Object, Object> NextWorkingRequested;
+        event Windows.Foundation.TypedEventHandler<Object, Object> NextWaitingRequested;
+    }
+}

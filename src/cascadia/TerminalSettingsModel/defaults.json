@@ -25,13 +25,16 @@
 
     // Miscellaneous
     "confirmCloseAllTabs": true,
-    "theme": "dark",
+    "theme": "claudy",
     "snapToGridOnResize": true,
     "disableAnimations": false,
     "startupActions": "",
     "focusFollowMouse": false,
     "minimizeToNotificationArea": false,
     "alwaysShowNotificationIcon": false,
+    "showStatusBar": true,
+    "showClaudeSidebar": false,
+    "claudeNotifications": "taskbar",
 
     "profiles":
     [
@@ -47,7 +50,7 @@
             "fontFace": "Cascadia Mono",
             "fontSize": 12,
             "hidden": false,
-            "historySize": 9001,
+            "historySize": 32000,
             "padding": "8, 8, 8, 8",
             "snapOnInput": true,
             "altGrAliasing": true,
@@ -66,7 +69,48 @@
             "fontFace": "Cascadia Mono",
             "fontSize": 12,
             "hidden": false,
-            "historySize": 9001,
+            "historySize": 32000,
+            "padding": "8, 8, 8, 8",
+            "snapOnInput": true,
+            "altGrAliasing": true,
+            "startingDirectory": "%USERPROFILE%",
+            "useAcrylic": false
+        },
+        // The scripts for these two are in the "shell" folder next to the app. The app sets CLAUDY_ROOT.
+        {
+            "guid": "{bba32bd6-afc1-4396-a707-e9e66c223229}",
+            "name": "Claudy PowerShell",
+            "commandline": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoLogo -NoExit -ExecutionPolicy Bypass -File \"%CLAUDY_ROOT%\\shell\\claudy-init.ps1\"",
+            "icon": "ms-appx:///ProfileIcons/{bba32bd6-afc1-4396-a707-e9e66c223229}.png",
+            "colorScheme": { "dark": "Claudy Dark", "light": "Claudy Light" },
+            "adjustIndistinguishableColors": "indexed",
+            "antialiasingMode": "grayscale",
+            "closeOnExit": "automatic",
+            "cursorShape": "bar",
+            "fontFace": "Cascadia Mono",
+            "fontSize": 12,
+            "hidden": false,
+            "historySize": 32000,
+            "padding": "8, 8, 8, 8",
+            "snapOnInput": true,
+            "altGrAliasing": true,
+            "startingDirectory": "%USERPROFILE%",
+            "useAcrylic": false
+        },
+        {
+            "guid": "{ea54a86b-13e2-4c5a-a4e6-21f4acc1004f}",
+            "name": "Claudy Cmd",
+            "commandline": "%SystemRoot%\\System32\\cmd.exe /s /k \"\"%CLAUDY_ROOT%\\shell\\claudy-init.cmd\"\"",
+            "icon": "ms-appx:///ProfileIcons/{ea54a86b-13e2-4c5a-a4e6-21f4acc1004f}.png",
+            "colorScheme": { "dark": "Claudy Dark", "light": "Claudy Light" },
+            "adjustIndistinguishableColors": "indexed",
+            "antialiasingMode": "grayscale",
+            "closeOnExit": "automatic",
+            "cursorShape": "bar",
+            "fontFace": "Cascadia Mono",
+            "fontSize": 12,
+            "hidden": false,
+            "historySize": 32000,
             "padding": "8, 8, 8, 8",
             "snapOnInput": true,
             "altGrAliasing": true,
@@ -80,6 +124,52 @@
         //   - "foreground"
         //   - "background"
         //   - "cursorColor"
+        {
+            "name": "Claudy Dark",
+            "background": "#1E1A17",
+            "foreground": "#EAE2D8",
+            "cursorColor": "#F08A70",
+            "selectionBackground": "#6B4A3E",
+            "black": "#332C27",
+            "red": "#EE7C6B",
+            "green": "#9CBF6E",
+            "yellow": "#E0B062",
+            "blue": "#86AEDB",
+            "purple": "#C99BD2",
+            "cyan": "#74BFB2",
+            "white": "#D3C9BD",
+            "brightBlack": "#9A8E82",
+            "brightRed": "#FF9A85",
+            "brightGreen": "#B6D889",
+            "brightYellow": "#F3C97F",
+            "brightBlue": "#A6C8F0",
+            "brightPurple": "#DEB6E6",
+            "brightCyan": "#93D8CB",
+            "brightWhite": "#FBF6EF"
+        },
+        {
+            "name": "Claudy Light",
+            "background": "#FAF5EE",
+            "foreground": "#3A322C",
+            "cursorColor": "#C4513A",
+            "selectionBackground": "#F0CDBE",
+            "black": "#3A322C",
+            "red": "#B23A2C",
+            "green": "#4B6B1F",
+            "yellow": "#85590A",
+            "blue": "#2F639E",
+            "purple": "#87469A",
+            "cyan": "#1D6B62",
+            "white": "#71665B",
+            "brightBlack": "#7A6E63",
+            "brightRed": "#A8321F",
+            "brightGreen": "#3F6215",
+            "brightYellow": "#744C00",
+            "brightBlue": "#225490",
+            "brightPurple": "#763689",
+            "brightCyan": "#0F5C54",
+            "brightWhite": "#FFFDFA"
+        },
         {
             "name": "Dimidium",
             "background": "#141414",
@@ -445,6 +535,22 @@
     ],
     "themes": [
         {
+            "name": "claudy",
+            "window": {
+                "applicationTheme": "dark",
+                "frame": "#B5654FFF",
+                "unfocusedFrame": "#3A322CFF"
+            },
+            "tab": {
+                "background": "terminalBackground",
+                "unfocusedBackground": "#00000000"
+            },
+            "tabRow": {
+                "background": "#2B2521FF",
+                "unfocusedBackground": "#26211DFF"
+            }
+        },
+        {
             "name": "light",
             "window": {
                 "applicationTheme": "light"
@@ -542,6 +648,30 @@
         { "command": "quickFix", "id": "Terminal.QuickFix" },
         { "command": { "action": "showSuggestions", "source": "all"}, "id": "Terminal.Suggestions" },
         { "command": "openCWD", "id": "Terminal.OpenCWD" },
+
+        // Claude Code
+        { "command": "newClaudeTab", "id": "Claudy.NewClaudeTab" },
+        { "command": "splitClaude", "id": "Claudy.SplitClaude" },
+        { "command": "nextClaudeTab", "id": "Claudy.NextClaudeTab" },
+        { "command": "toggleClaudeSidebar", "id": "Claudy.ToggleClaudeSidebar" },
+        { "command": "toggleStatusBar", "id": "Claudy.ToggleStatusBar" },
+        {
+            "command": {
+                "action": "multipleActions",
+                "actions": [
+                    "newClaudeTab",
+                    { "action": "splitPane", "split": "right", "size": 0.35, "profile": "Claudy PowerShell" },
+                    { "action": "moveFocus", "direction": "left" }
+                ]
+            },
+            "name": "Claude + shell",
+            "id": "Claudy.LayoutClaudeAndShell"
+        },
+        {
+            "command": { "action": "multipleActions", "actions": [ "newClaudeTab", "splitClaude" ] },
+            "name": "Two Claudes side by side",
+            "id": "Claudy.LayoutTwoClaudes"
+        },
 
         // Tab Management
         // "command": "closeTab" is unbound by default.
@@ -721,7 +851,6 @@
     "keybindings": [
         // Application-level Keys
         { "keys": "alt+f4", "id": "Terminal.CloseWindow" },
-        { "keys": "alt+enter", "id": "Terminal.ToggleFullscreen" },
         { "keys": "f11", "id": "Terminal.ToggleFullscreen" },
         { "keys": "ctrl+shift+space", "id": "Terminal.OpenNewTabDropdown" },
         { "keys": "ctrl+,", "id": "Terminal.OpenSettingsUI" },
@@ -729,9 +858,16 @@
         { "keys": "ctrl+alt+,", "id": "Terminal.OpenDefaultSettingsFile" },
         { "keys": "ctrl+shift+f", "id": "Terminal.FindText" },
         { "keys": "ctrl+shift+p", "id": "Terminal.ToggleCommandPalette" },
-        { "keys": "win+sc(41)", "id": "Terminal.QuakeMode" },
+        { "keys": "win+alt+sc(41)", "id": "Terminal.QuakeMode" },
         { "keys": "alt+space", "id": "Terminal.OpenSystemMenu" },
         { "keys": "ctrl+shift+period", "id": "Terminal.Suggestions" },
+
+        // Claude Code
+        { "keys": "ctrl+shift+l", "id": "Claudy.NewClaudeTab" },
+        { "keys": "ctrl+shift+e", "id": "Claudy.SplitClaude" },
+        { "keys": "ctrl+shift+j", "id": "Claudy.NextClaudeTab" },
+        { "keys": "ctrl+shift+b", "id": "Claudy.ToggleClaudeSidebar" },
+        { "keys": "ctrl+shift+s", "id": "Claudy.ToggleStatusBar" },
 
         // Tab Management
         // "command": "closeTab" is unbound by default.

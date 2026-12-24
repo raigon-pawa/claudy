@@ -32,7 +32,7 @@ struct
 #elif defined(WT_BRANDING_CANARY)
     __declspec(uuid("6119575F-6918-4392-AF16-C2C627AF9416"))
 #else // DEV
-    __declspec(uuid("52065414-e077-47ec-a3ac-1cc5455e1b54"))
+    __declspec(uuid("f8419808-0467-4e1e-8fe6-aa9bc4b54d83"))
 #endif
     OpenTerminalHere : public RuntimeClass<RuntimeClassFlags<ClassicCom | InhibitFtmBase>, IExplorerCommand, IObjectWithSite>
 {

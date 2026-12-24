@@ -53,6 +53,12 @@ namespace winrt::TerminalApp::implementation
         float SnapDownToGrid(const TerminalApp::PaneSnapDirection direction, const float sizeToSnap);
         Windows::Foundation::Size GridUnitSize();
 
+        winrt::Microsoft::Terminal::Control::ProgramStatusInfo ProgramStatus() const;
+        bool IsProgramStatusActive() const noexcept;
+        void AcknowledgeProgramStatus();
+
+        til::typed_event<> ProgramStatusChanged;
+        til::typed_event<> ProgramNeedsAttention;
         til::typed_event<TerminalApp::TerminalPaneContent, winrt::Windows::Foundation::IInspectable> RestartTerminalRequested;
 
         // See BasicPaneEvents for most generic event definitions
@@ -63,6 +69,12 @@ namespace winrt::TerminalApp::implementation
         winrt::Microsoft::Terminal::Settings::Model::Profile _profile{ nullptr };
         std::shared_ptr<TerminalSettingsCache> _cache{};
         bool _isDefTermSession{ false };
+
+        // Copies of the control's properties, as of its last ProgramStatusChanged event (or our creation).
+        winrt::Microsoft::Terminal::Control::ProgramStatusInfo _programStatus{};
+        bool _programStatusActive{ false };
+        // The State of our ProgramStatus() at that time, or since the user has seen it.
+        winrt::Microsoft::Terminal::Control::ProgramState _reportedState{ winrt::Microsoft::Terminal::Control::ProgramState::None };
 
         winrt::Windows::Media::Playback::MediaPlayer _bellPlayer{ nullptr };
         bool _bellPlayerCreated{ false };
@@ -77,6 +89,7 @@ namespace winrt::TerminalApp::implementation
             winrt::Microsoft::Terminal::Control::TermControl::TitleChanged_revoker _TitleChanged;
             winrt::Microsoft::Terminal::Control::TermControl::TabColorChanged_revoker _TabColorChanged;
             winrt::Microsoft::Terminal::Control::TermControl::SetTaskbarProgress_revoker _SetTaskbarProgress;
+            winrt::Microsoft::Terminal::Control::TermControl::ProgramStatusChanged_revoker _ProgramStatusChanged;
             winrt::Microsoft::Terminal::Control::TermControl::ReadOnlyChanged_revoker _ReadOnlyChanged;
             winrt::Microsoft::Terminal::Control::TermControl::FocusFollowMouseRequested_revoker _FocusFollowMouseRequested;
 
@@ -94,6 +107,7 @@ namespace winrt::TerminalApp::implementation
         void _controlTitleChanged(const winrt::Windows::Foundation::IInspectable& sender, const winrt::Windows::Foundation::IInspectable& args);
         void _controlTabColorChanged(const winrt::Windows::Foundation::IInspectable& sender, const winrt::Windows::Foundation::IInspectable& args);
         void _controlSetTaskbarProgress(const winrt::Windows::Foundation::IInspectable& sender, const winrt::Windows::Foundation::IInspectable& args);
+        void _controlProgramStatusChanged(const winrt::Windows::Foundation::IInspectable& sender, const winrt::Windows::Foundation::IInspectable& args);
         void _controlReadOnlyChanged(const winrt::Windows::Foundation::IInspectable& sender, const winrt::Windows::Foundation::IInspectable& args);
         void _controlFocusFollowMouseRequested(const winrt::Windows::Foundation::IInspectable& sender, const winrt::Windows::Foundation::IInspectable& args);
 

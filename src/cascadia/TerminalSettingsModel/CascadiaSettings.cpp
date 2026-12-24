@@ -1049,7 +1049,8 @@ winrt::hstring CascadiaSettings::ApplicationDisplayName()
     }
     CATCH_LOG();
 
-    return IsPortableMode() ? RS_(L"ApplicationDisplayNamePortable") : RS_(L"ApplicationDisplayNameUnpackaged");
+    // Claudy: These aren't resources, because upstream's translations of them contain upstream's product name.
+    return IsPortableMode() ? L"Claudy (Portable)" : L"Claudy (Unpackaged)";
 }
 
 winrt::hstring CascadiaSettings::ApplicationVersion()
@@ -1075,8 +1076,8 @@ winrt::hstring CascadiaSettings::ApplicationVersion()
         {
             WORD language, codepage;
         };
-        // Use the current module instance handle for TerminalApp.dll, nullptr for WindowsTerminal.exe
-        auto filename{ wil::GetModuleFileNameW<std::wstring>(wil::GetModuleInstanceHandle()) };
+        // Claudy: only WindowsTerminal.exe (nullptr) has version info. The DLLs don't have any.
+        auto filename{ wil::GetModuleFileNameW<std::wstring>(nullptr) };
         auto size{ GetFileVersionInfoSizeExW(0, filename.c_str(), nullptr) };
         THROW_LAST_ERROR_IF(size == 0);
         auto versionBuffer{ std::make_unique<std::byte[]>(size) };

@@ -122,6 +122,8 @@ namespace winrt::TerminalApp::implementation
         safe_void_coroutine RequestQuit();
         safe_void_coroutine CloseWindow();
         void PersistState();
+        float ClaudeUiSize(bool widthOrHeight) const;
+        static winrt::Windows::Foundation::Size ClaudeUiLaunchSize(const Microsoft::Terminal::Settings::Model::GlobalAppSettings& settings);
         std::vector<IPaneContent> Panes() const;
 
         void ToggleFocusMode();
@@ -563,6 +565,42 @@ namespace winrt::TerminalApp::implementation
 
         winrt::Microsoft::Terminal::Control::TermControl _senderOrActiveControl(const winrt::Windows::Foundation::IInspectable& sender);
         winrt::com_ptr<Tab> _senderOrFocusedTab(const IInspectable& sender);
+
+        // These are defined in ClaudeActions.cpp
+        TerminalApp::ClaudeStatusBar _claudeStatusBar{ nullptr };
+        Windows::UI::Xaml::Controls::Border _claudeSidebarHost{ nullptr };
+        TerminalApp::ClaudeSidebar _claudeSidebar{ nullptr };
+        bool _showClaudeStatusBar{ false };
+        bool _showClaudeSidebar{ false };
+        std::optional<bool> _claudeStatusBarSetting;
+        std::optional<bool> _claudeSidebarSetting;
+        std::shared_ptr<ThrottledFunc<>> _updateClaudeUiThrottled;
+        SafeDispatcherTimer _claudeDirectoryTimer;
+        winrt::hstring _claudeDirectory;
+        bool _claudeBranchPending{ false };
+
+        struct ClaudeAlert;
+
+        void _initializeClaudeUi();
+        void _applyClaudeSettings();
+        void _updateClaudeLayout();
+        void _updateClaudeColors(const Windows::UI::Xaml::ElementTheme& requestedTheme, const til::color& backgroundColor);
+        void _queueClaudeUiUpdate();
+        void _updateClaudeUi();
+        void _updateClaudeDirectory();
+        safe_void_coroutine _updateClaudeBranch();
+        bool _isClaudeStatusBarVisible() const;
+        bool _isClaudeSidebarVisible() const;
+        void _createClaudeSidebar();
+        void _openClaudeTab(std::wstring_view extraArguments);
+        void _goToClaudeTab(uint32_t tabIndex, Microsoft::Terminal::Control::ProgramState state);
+        void _goToNextClaudeTab(Microsoft::Terminal::Control::ProgramState state);
+        bool _goToTerminal(uint64_t contentId);
+        void _registerClaudeEvents(Tab& hostingTab);
+        void _raiseClaudeAlert(const TerminalApp::Tab& tab, const std::shared_ptr<ClaudeAlert>& alert);
+        Microsoft::Terminal::Settings::Model::NewTerminalArgs _claudeTerminalArgs(std::wstring_view extraArguments = {}) const;
+        winrt::hstring _absoluteDirectory(const winrt::hstring& directory);
+        static Microsoft::Terminal::Settings::Model::INewContentArgs _inheritClaudeDirectory(const winrt::com_ptr<Tab>& tab, const Microsoft::Terminal::Settings::Model::INewContentArgs& contentArgs);
 
         void _activePaneChanged(winrt::TerminalApp::Tab tab, Windows::Foundation::IInspectable args);
         safe_void_coroutine _doHandleSuggestions(Microsoft::Terminal::Settings::Model::SuggestionsArgs realArgs);

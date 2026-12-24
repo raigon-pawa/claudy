@@ -25,7 +25,7 @@ Author(s):
 #elif defined(WT_BRANDING_CANARY)
 #define __CLSID_CTerminalHandoff "1706609C-A4CE-4C0D-B7D2-C19BF66398A5"
 #else
-#define __CLSID_CTerminalHandoff "051F34EE-C1FD-4B19-AF75-9BA54648434C"
+#define __CLSID_CTerminalHandoff "243087C1-60C0-433B-84EA-9D3D165E142F"
 #endif
 
 using NewHandoffFunction = HRESULT (*)(HANDLE* in, HANDLE* out, HANDLE signal, HANDLE reference, HANDLE server, HANDLE client, const TERMINAL_STARTUP_INFO* startupInfo);

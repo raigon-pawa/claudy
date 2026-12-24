@@ -131,11 +131,11 @@
     <comment>This will open a pane with a list of the users's saved commands ("snippets") in it</comment>
   </data>
   <data name="ApplicationDisplayNamePortable" xml:space="preserve">
-    <value>Terminal (Portable)</value>
+    <value>Claudy (Portable)</value>
     <comment>This display name is used when the Terminal application is running in a "portable" mode, where settings are not stored in a shared location.</comment>
   </data>
   <data name="ApplicationDisplayNameUnpackaged" xml:space="preserve">
-    <value>Terminal (Unpackaged)</value>
+    <value>Claudy (Unpackaged)</value>
     <comment>This display name is used when the application's name cannot be determined</comment>
   </data>
   <data name="ApplicationVersionUnknown" xml:space="preserve">
@@ -740,6 +740,21 @@
   <data name="OpenCWDCommandKey" xml:space="preserve">
     <value>Open current working directory</value>
   </data>
+  <data name="ToggleClaudeSidebarCommandKey" xml:space="preserve">
+    <value>Toggle the Claude sidebar</value>
+  </data>
+  <data name="ToggleStatusBarCommandKey" xml:space="preserve">
+    <value>Toggle the status bar</value>
+  </data>
+  <data name="NextClaudeTabCommandKey" xml:space="preserve">
+    <value>Go to the next Claude tab that needs attention</value>
+  </data>
+  <data name="SplitClaudeCommandKey" xml:space="preserve">
+    <value>Split pane with Claude Code</value>
+  </data>
+  <data name="NewClaudeTabCommandKey" xml:space="preserve">
+    <value>New Claude Code tab</value>
+  </data>
   <data name="CloseTab" xml:space="preserve">
     <value>Close tab</value>
   </data>
@@ -819,6 +834,10 @@
   <data name="SshHostGeneratorDisplayName" xml:space="preserve">
     <value>SSH Host Profile Generator</value>
     <comment>The display name of a dynamic profile generator for SSH hosts</comment>
+  </data>
+  <data name="ClaudeCodeGeneratorDisplayName" xml:space="preserve">
+    <value>Claude Code Profile Generator</value>
+    <comment>{Locked="Claude Code"}The display name of a dynamic profile generator for Claude Code</comment>
   </data>
   <data name="DismissSelectionActionArgumentLocalized" xml:space="preserve">
     <value>Dismiss selection</value>

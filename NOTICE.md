@@ -496,6 +496,12 @@ This product also incorporates source code from other Microsoft open source proj
 
 **Source**: [https://github.com/microsoft/GSL](https://github.com/microsoft/GSL)
 
+## `Intelligent Terminal`
+
+The OSC 7501 (Program Status Protocol) parser, record store and their tests are adapted from this project.
+
+**Source**: [https://github.com/microsoft/intelligent-terminal](https://github.com/microsoft/intelligent-terminal)
+
 ## `Microsoft-UI-XAML`
 
 **Source**: [https://github.com/microsoft/Microsoft-UI-XAML](https://github.com/microsoft/Microsoft-UI-XAML)

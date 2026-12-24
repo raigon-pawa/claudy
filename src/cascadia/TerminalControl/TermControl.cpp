@@ -328,6 +328,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         _revokers.TitleChanged = _core.TitleChanged(winrt::auto_revoke, { get_weak(), &TermControl::_bubbleTitleChanged });
         _revokers.TabColorChanged = _core.TabColorChanged(winrt::auto_revoke, { get_weak(), &TermControl::_bubbleTabColorChanged });
         _revokers.TaskbarProgressChanged = _core.TaskbarProgressChanged(winrt::auto_revoke, { get_weak(), &TermControl::_bubbleSetTaskbarProgress });
+        _revokers.ProgramStatusChanged = _core.ProgramStatusChanged(winrt::auto_revoke, { get_weak(), &TermControl::_bubbleProgramStatusChanged });
         _revokers.ConnectionStateChanged = _core.ConnectionStateChanged(winrt::auto_revoke, { get_weak(), &TermControl::_bubbleConnectionStateChanged });
         _revokers.ShowWindowChanged = _core.ShowWindowChanged(winrt::auto_revoke, { get_weak(), &TermControl::_bubbleShowWindowChanged });
         _revokers.CloseTerminalRequested = _core.CloseTerminalRequested(winrt::auto_revoke, { get_weak(), &TermControl::_bubbleCloseTerminalRequested });
@@ -3392,6 +3393,28 @@ namespace winrt::Microsoft::Terminal::Control::implementation
     const uint64_t TermControl::TaskbarProgress() const noexcept
     {
         return _core.TaskbarProgress();
+    }
+
+    // Method Description:
+    // - Gets the status that the program in this terminal reported with OSC 7501.
+    Control::ProgramStatusInfo TermControl::ProgramStatus() const
+    {
+        return _core.ProgramStatus();
+    }
+
+    bool TermControl::IsProgramStatusActive() const
+    {
+        return _core.IsProgramStatusActive();
+    }
+
+    bool TermControl::IsProgramStatusAcknowledged() const
+    {
+        return _core.IsProgramStatusAcknowledged();
+    }
+
+    void TermControl::AcknowledgeProgramStatus()
+    {
+        _core.AcknowledgeProgramStatus();
     }
 
     void TermControl::BellLightOn()

@@ -23,6 +23,7 @@
 #include "../../buffer/out/search.h"
 #include "../../cascadia/TerminalCore/Terminal.hpp"
 #include "../../renderer/inc/FontInfoDesired.hpp"
+#include "../../terminal/adapter/ProgramStatusSummary.hpp"
 
 namespace Microsoft::Console::Render::Atlas
 {
@@ -163,6 +164,10 @@ namespace winrt::Microsoft::Terminal::Control::implementation
 #pragma region ICoreState
         const size_t TaskbarState() const noexcept;
         const size_t TaskbarProgress() const noexcept;
+        Control::ProgramStatusInfo ProgramStatus() const;
+        bool IsProgramStatusActive() const;
+        bool IsProgramStatusAcknowledged() const;
+        void AcknowledgeProgramStatus();
 
         hstring Title();
         Windows::Foundation::IReference<winrt::Windows::UI::Color> TabColor() noexcept;
@@ -299,6 +304,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
 
         til::typed_event<> CloseTerminalRequested;
         til::typed_event<> RestartTerminalRequested;
+        til::typed_event<> ProgramStatusChanged;
 
         til::typed_event<> Attached;
         // clang-format on
@@ -313,6 +319,11 @@ namespace winrt::Microsoft::Terminal::Control::implementation
 
         void _setupDispatcherAndCallbacks();
         void _closeConnection();
+
+        // Program status (OSC 7501), see ControlCoreProgramStatus.cpp
+        void _setupProgramStatusNotifier();
+        void _queueProgramStatusChanged() const;
+        void _raiseProgramStatusChanged();
 
         bool _setFontSizeUnderLock(float fontSize);
         void _updateFont();
@@ -424,6 +435,14 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         std::atomic<bool> _initializedTerminal{ false };
         bool _isReadOnly{ false };
         bool _closing{ false };
+
+        // This isn't part of SharedState, because it's used while holding the terminal lock.
+        // _setupDispatcherAndCallbacks() holds the _shared lock while it waits for a callback that needs the terminal lock.
+        std::atomic<std::shared_ptr<ThrottledFunc<>>> _programStatusNotifier;
+        // The status that ProgramStatusChanged was last raised for. Only used on the _dispatcher thread.
+        ::Microsoft::Console::VirtualTerminal::ProgramStatus::Summary _publishedProgramStatus;
+        bool _publishedProgramStatusActive{ false };
+        bool _programStatusAcknowledged{ false };
 
         struct StashedColorScheme
         {

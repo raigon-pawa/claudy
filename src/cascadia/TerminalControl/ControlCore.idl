@@ -214,6 +214,7 @@ namespace Microsoft.Terminal.Control
         event Windows.Foundation.TypedEventHandler<Object, OpenHyperlinkEventArgs> OpenHyperlink;
         event Windows.Foundation.TypedEventHandler<Object, Object> CloseTerminalRequested;
         event Windows.Foundation.TypedEventHandler<Object, Object> RestartTerminalRequested;
+        event Windows.Foundation.TypedEventHandler<Object, Object> ProgramStatusChanged;
 
         event Windows.Foundation.TypedEventHandler<Object, Object> Attached;
 

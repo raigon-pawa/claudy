@@ -542,7 +542,7 @@ namespace SettingsModelUnitTests
         const auto settings = winrt::make_self<implementation::CascadiaSettings>(settings0String, implementation::LoadStringResource(IDR_DEFAULTS));
 
         VERIFY_ARE_EQUAL(0u, settings->Warnings().Size());
-        VERIFY_ARE_EQUAL(4u, settings->AllProfiles().Size());
+        VERIFY_ARE_EQUAL(6u, settings->AllProfiles().Size());
         VERIFY_IS_TRUE(settings->AllProfiles().GetAt(0).HasGuid());
         VERIFY_IS_TRUE(settings->AllProfiles().GetAt(1).HasGuid());
         VERIFY_IS_TRUE(settings->AllProfiles().GetAt(2).HasGuid());
@@ -620,7 +620,7 @@ namespace SettingsModelUnitTests
         const auto settings = winrt::make_self<implementation::CascadiaSettings>(settings0String, implementation::LoadStringResource(IDR_DEFAULTS));
 
         VERIFY_ARE_EQUAL(0u, settings->Warnings().Size());
-        VERIFY_ARE_EQUAL(4u, settings->AllProfiles().Size());
+        VERIFY_ARE_EQUAL(6u, settings->AllProfiles().Size());
         VERIFY_IS_TRUE(settings->AllProfiles().GetAt(0).HasGuid());
         VERIFY_IS_TRUE(settings->AllProfiles().GetAt(1).HasGuid());
         VERIFY_IS_TRUE(settings->AllProfiles().GetAt(2).HasGuid());
@@ -656,7 +656,7 @@ namespace SettingsModelUnitTests
 
         const auto settings = winrt::make_self<implementation::CascadiaSettings>(settings0String, implementation::LoadStringResource(IDR_DEFAULTS));
         const auto profiles = settings->AllProfiles();
-        VERIFY_ARE_EQUAL(5u, profiles.Size());
+        VERIFY_ARE_EQUAL(7u, profiles.Size());
         VERIFY_ARE_EQUAL(L"ThisProfileIsGood", profiles.GetAt(0).Name());
         VERIFY_ARE_EQUAL(L"ThisProfileShouldNotLayer", profiles.GetAt(1).Name());
         VERIFY_ARE_EQUAL(L"NeitherShouldThisOne", profiles.GetAt(2).Name());
@@ -1028,7 +1028,7 @@ namespace SettingsModelUnitTests
         const auto settings = winrt::make_self<implementation::CascadiaSettings>(settings0String, implementation::LoadStringResource(IDR_DEFAULTS));
 
         VERIFY_ARE_EQUAL(guid1String, settings->GlobalSettings().UnparsedDefaultProfile());
-        VERIFY_ARE_EQUAL(4u, settings->AllProfiles().Size());
+        VERIFY_ARE_EQUAL(6u, settings->AllProfiles().Size());
         VERIFY_ARE_EQUAL(guid1, settings->AllProfiles().GetAt(0).Guid());
         VERIFY_ARE_NOT_EQUAL(guid1, settings->AllProfiles().GetAt(1).Guid());
     }
@@ -1901,7 +1901,7 @@ namespace SettingsModelUnitTests
 
         const auto settings{ CascadiaSettings::LoadDefaults() };
         VERIFY_ARE_EQUAL(settings.ActiveProfiles().Size(), settings.AllProfiles().Size());
-        VERIFY_ARE_EQUAL(settings.AllProfiles().Size(), 2u);
+        VERIFY_ARE_EQUAL(settings.AllProfiles().Size(), 4u);
     }
 
     void DeserializationTests::TestInheritedCommand()
@@ -2102,7 +2102,7 @@ namespace SettingsModelUnitTests
         loader.FinalizeLayering();
 
         VERIFY_IS_FALSE(loader.duplicateProfile);
-        VERIFY_ARE_EQUAL(3u, loader.userSettings.profiles.size());
+        VERIFY_ARE_EQUAL(5u, loader.userSettings.profiles.size());
         // GH#12520: Fragments should be able to override the name of builtin profiles.
         VERIFY_ARE_EQUAL(L"NewName", loader.userSettings.profiles[0]->Name());
     }

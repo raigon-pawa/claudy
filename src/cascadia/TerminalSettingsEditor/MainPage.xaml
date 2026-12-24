@@ -156,6 +156,10 @@
                                      x:Uid="Nav_Launch"
                                      Tag="Launch_Nav" />
 
+            <muxc:NavigationViewItem x:Name="ClaudeCodeNavItem"
+                                     x:Uid="Nav_ClaudeCode"
+                                     Tag="ClaudeCode_Nav" />
+
             <muxc:NavigationViewItem x:Name="InteractionNavItem"
                                      x:Uid="Nav_Interaction"
                                      Tag="Interaction_Nav" />

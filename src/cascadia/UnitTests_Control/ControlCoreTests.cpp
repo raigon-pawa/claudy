@@ -48,6 +48,9 @@ namespace ControlUnitTests
 
         TEST_METHOD(TestSimpleClickSelection);
 
+        TEST_METHOD(TestProgramStatus);
+        TEST_METHOD(TestProgramStatusAcrossWindows);
+
         TEST_CLASS_SETUP(ModuleSetup)
         {
             winrt::init_apartment(winrt::apartment_type::single_threaded);
@@ -809,5 +812,71 @@ namespace ControlUnitTests
             VERIFY_ARE_EQUAL(expectedEnd, end);
         }
         VERIFY_IS_TRUE(gotSelectionUpdate);
+    }
+
+    void ControlCoreTests::TestProgramStatus()
+    {
+        auto [settings, conn] = _createSettingsAndConnection();
+        auto core = createCore(*settings, *conn);
+        VERIFY_IS_NOT_NULL(core);
+        _standardInit(core);
+
+        VERIFY_IS_TRUE(core->ProgramStatus().State == Control::ProgramState::None);
+        VERIFY_IS_FALSE(core->IsProgramStatusActive());
+
+        Log::Comment(L"The protocol is switched on without any further ado");
+        conn->WriteInput(winrt_wstring_to_array_view(L"\x1b]7501;state=working:app=claude\x7"));
+        VERIFY_IS_TRUE(core->ProgramStatus().State == Control::ProgramState::Working);
+        VERIFY_IS_TRUE(core->ProgramStatus().App == L"claude");
+        VERIFY_IS_TRUE(core->IsProgramStatusActive());
+
+        Log::Comment(L"If the program is gone, then the next prompt clears what it was doing");
+        conn->WriteInput(winrt_wstring_to_array_view(L"\x1b]133;A\x7"));
+        VERIFY_IS_TRUE(core->ProgramStatus().State == Control::ProgramState::None);
+        VERIFY_IS_FALSE(core->IsProgramStatusActive());
+
+        Log::Comment(L"But a result stays, because the user may not have seen it yet");
+        conn->WriteInput(winrt_wstring_to_array_view(L"\x1b]7501;state=done:app=claude\x7"));
+        VERIFY_IS_TRUE(core->IsProgramStatusActive());
+        conn->WriteInput(winrt_wstring_to_array_view(L"\x1b]133;A\x7"));
+        VERIFY_IS_TRUE(core->ProgramStatus().State == Control::ProgramState::Done);
+        VERIFY_IS_FALSE(core->IsProgramStatusActive());
+    }
+
+    void ControlCoreTests::TestProgramStatusAcrossWindows()
+    {
+        auto [settings, conn] = _createSettingsAndConnection();
+        auto core = createCore(*settings, *conn);
+        VERIFY_IS_NOT_NULL(core);
+        _standardInit(core);
+
+        auto events = 0;
+        core->ProgramStatusChanged([&](auto&&, auto&&) { ++events; });
+
+        // There's no message loop in here that could run the throttled function.
+        conn->WriteInput(winrt_wstring_to_array_view(L"\x1b]7501;state=done:app=claude\x7"));
+        core->_raiseProgramStatusChanged();
+        VERIFY_ARE_EQUAL(1, events);
+        VERIFY_IS_FALSE(core->IsProgramStatusAcknowledged());
+        core->AcknowledgeProgramStatus();
+
+        Log::Comment(L"Moving to another window isn't news, and what the user has seen stays seen");
+        core->Detach();
+        core->AttachToNewControl();
+        core->_raiseProgramStatusChanged();
+        VERIFY_ARE_EQUAL(1, events);
+        VERIFY_IS_TRUE(core->IsProgramStatusAcknowledged());
+
+        Log::Comment(L"The same goes for a new prompt");
+        conn->WriteInput(winrt_wstring_to_array_view(L"\x1b]133;A\x7"));
+        core->_raiseProgramStatusChanged();
+        VERIFY_ARE_EQUAL(2, events);
+        VERIFY_IS_TRUE(core->IsProgramStatusAcknowledged());
+
+        Log::Comment(L"Unless there's another report");
+        conn->WriteInput(winrt_wstring_to_array_view(L"\x1b]7501;state=error:app=claude\x7"));
+        core->_raiseProgramStatusChanged();
+        VERIFY_ARE_EQUAL(3, events);
+        VERIFY_IS_FALSE(core->IsProgramStatusAcknowledged());
     }
 }

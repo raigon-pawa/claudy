@@ -27,6 +27,14 @@
             <Run Text="{x:Bind ApplicationVersion}" />
         </TextBlock>
 
+        <!-- Claudy: credit upstream. Its release notes and privacy policy aren't ours, so they're not linked. -->
+        <TextBlock x:Uid="AboutDialog_ForkNotice"
+                   MaxWidth="400"
+                   Margin="0,12,0,12"
+                   HorizontalAlignment="Left"
+                   IsTextSelectionEnabled="True"
+                   TextWrapping="Wrap" />
+
         <StackPanel Orientation="Vertical">
             <StackPanel Padding="0,16,0,16"
                         VerticalAlignment="Center"
@@ -57,10 +65,6 @@
                              NavigateUri="https://go.microsoft.com/fwlink/?linkid=2203152" />
             <HyperlinkButton x:Uid="AboutDialog_DocumentationLink"
                              NavigateUri="https://go.microsoft.com/fwlink/?linkid=2125416" />
-            <HyperlinkButton x:Uid="AboutDialog_ReleaseNotesLink"
-                             NavigateUri="https://go.microsoft.com/fwlink/?linkid=2125417" />
-            <HyperlinkButton x:Uid="AboutDialog_PrivacyPolicyLink"
-                             NavigateUri="https://go.microsoft.com/fwlink/?linkid=2125418" />
             <HyperlinkButton x:Uid="AboutDialog_ThirdPartyNoticesLink"
                              Click="_ThirdPartyNoticesOnClick" />
         </StackPanel>

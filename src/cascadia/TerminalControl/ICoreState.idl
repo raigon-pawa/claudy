@@ -26,6 +26,28 @@ namespace Microsoft.Terminal.Control
         Last
     };
 
+    // The state that a program (Claude Code for instance) reported with OSC 7501.
+    enum ProgramState
+    {
+        None, // Nothing was reported, or everything has been cleared since.
+        Idle,
+        Working,
+        Blocked, // The program is waiting for the user.
+        Done,
+        Error
+    };
+
+    // App and Message originate from whatever runs in the terminal. They're
+    // length-limited and contain neither control nor bidirectional formatting
+    // characters, but are untrusted all the same: Only ever show them as plain text.
+    struct ProgramStatusInfo
+    {
+        ProgramState State;
+        UInt32 Progress; // 0-100. 0 if there's no unambiguous progress.
+        String App;
+        String Message;
+    };
+
     // These are properties of the TerminalCore that should be queryable by the
     // rest of the app.
     interface ICoreState
@@ -33,6 +55,14 @@ namespace Microsoft.Terminal.Control
         String Title { get; };
         UInt64 TaskbarState { get; };
         UInt64 TaskbarProgress { get; };
+
+        ProgramStatusInfo ProgramStatus { get; };
+        // True while the program that reported the ProgramStatus is still around. Done and Error can outlive it.
+        Boolean IsProgramStatusActive { get; };
+        // Whether the user has seen the Done or Error in ProgramStatus. This is reset by the next report. It's
+        // stored in here, because the core is all that remains if the terminal moves to another window.
+        Boolean IsProgramStatusAcknowledged { get; };
+        void AcknowledgeProgramStatus();
 
         String WorkingDirectory { get; };
 
