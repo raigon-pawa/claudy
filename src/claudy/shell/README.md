@@ -8,7 +8,8 @@ cmd.exe /s /k ""<app>\shell\claudy-init.cmd""
 powershell.exe -NoLogo -NoExit -ExecutionPolicy Bypass -File "<app>\shell\claudy-init.ps1"
 ```
 
-`pwsh.exe` takes the same arguments as `powershell.exe`.
+`pwsh.exe` takes the same arguments as `powershell.exe`. `Bypass` is only used to load the start-up
+files. The session then runs as `RemoteSigned`, so Windows still blocks unsigned scripts from the internet.
 
 ## What you get
 
@@ -45,6 +46,8 @@ alias /d gp
 - cmd replaces `%NAME%` before `alias` sees it. To store one, edit `aliases.txt`.
 - Windows reads `aliases.txt` in the OEM code page, not UTF-8. `alias` refuses letters it cannot store.
 - Aliases work only at the prompt, not in batch files.
+- Like any cmd window, this one looks for programs in the current folder before `PATH`. Use Claudy
+  PowerShell in folders you don't trust.
 
 ## Keeping your own prompt
 

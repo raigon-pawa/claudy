@@ -1,22 +1,9 @@
 # NOTICES AND INFORMATION
 Do Not Translate or Localize
 
-This software incorporates material from third parties. Microsoft makes certain
-open source code available at [http://3rdpartysource.microsoft.com](http://3rdpartysource.microsoft.com), or you may
-send a check or money order for US $5.00, including the product name, the open
-source component name, and version number, to:
-
-```
-Source Code Compliance Team
-Microsoft Corporation
-One Microsoft Way
-Redmond, WA 98052
-USA
-```
-
-Notwithstanding any other terms, you may reverse engineer this software to the
-extent required to debug changes to any libraries licensed under the GNU Lesser
-General Public License.
+Claudy is an unofficial fork of Windows Terminal. It is not made, endorsed or supported by Microsoft.
+It incorporates the third-party material listed below. Claudy's source code is available at
+[https://github.com/raigon-pawa/claudy](https://github.com/raigon-pawa/claudy).
 
 ## jsoncpp
 
@@ -506,6 +493,10 @@ The OSC 7501 (Program Status Protocol) parser, record store and their tests are 
 
 **Source**: [https://github.com/microsoft/Microsoft-UI-XAML](https://github.com/microsoft/Microsoft-UI-XAML)
 
+The prebuilt Microsoft.UI.Xaml.dll and its assets in the download are not under the MIT license. They are
+distributed under the Microsoft Windows UI Library license terms in `Microsoft.UI.Xaml\LICENSE.txt`, and by
+using them you agree to those terms.
+
 ## `VirtualDesktopUtils`
 
 **Source**: [https://github.com/microsoft/PowerToys](https://github.com/microsoft/PowerToys)
@@ -539,3 +530,25 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+# Other Microsoft material in the download
+
+These parts are not covered by the MIT license.
+
+## `Cascadia Code` and `Cascadia Mono`
+
+**Source**: [https://github.com/microsoft/cascadia-code](https://github.com/microsoft/cascadia-code)
+
+Copyright (c) Microsoft Corporation. Licensed under the SIL Open Font License 1.1. The full text is in the
+license field of each font file, and at [https://openfontlicense.org](https://openfontlicense.org).
+
+## Console icon
+
+The icon embedded in OpenConsole.exe (`res/console.ico`) is Copyright (c) Microsoft Corporation. All rights
+reserved. It is used unmodified under the Creative Commons Attribution-NoDerivatives 4.0 International License,
+[https://creativecommons.org/licenses/by-nd/4.0/](https://creativecommons.org/licenses/by-nd/4.0/).
+
+## `TerminalThemeHelpers.dll`
+
+An unmodified Microsoft binary from the NuGet package Microsoft.Internal.Windows.Terminal.ThemeHelpers
+0.8.250811004. Copyright (c) Microsoft Corporation. All rights reserved.

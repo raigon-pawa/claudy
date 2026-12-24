@@ -96,10 +96,10 @@ BEGIN
             VALUE "FileDescription",  "Claudy"
             VALUE "FileVersion",      "1.25.3551.0"
             VALUE "InternalName",     "WindowsTerminal"
-            VALUE "LegalCopyright",   "Copyright (c) Microsoft Corporation. Licensed under the MIT license."
+            VALUE "LegalCopyright",   "Copyright (c) Microsoft Corporation. Portions Copyright (c) 2026 Claudy contributors. Licensed under the MIT license."
             VALUE "OriginalFilename", "WindowsTerminal.exe"
             VALUE "ProductName",      "Claudy"
-            VALUE "ProductVersion",   "1.25.3551.0-claudy"
+            VALUE "ProductVersion",   "0.1.0 (Windows Terminal 1.25.3551.0)"
         END
     END
     BLOCK "VarFileInfo"

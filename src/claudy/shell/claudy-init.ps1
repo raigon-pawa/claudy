@@ -183,3 +183,7 @@ foreach ($ClaudyFile in $ClaudyScripts) {
 foreach ($ClaudyItem in 'ClaudyScripts', 'ClaudyKeep', 'ClaudyFile', 'ClaudyItem') {
     $ExecutionContext.SessionState.PSVariable.Remove($ClaudyItem)
 }
+
+# The profile starts this file with "-ExecutionPolicy Bypass", because Windows would otherwise refuse
+# to load it from an extracted download. The session itself, and what it starts, shouldn't keep that.
+if ($env:PSExecutionPolicyPreference -eq 'Bypass') { $env:PSExecutionPolicyPreference = 'RemoteSigned' }

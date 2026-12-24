@@ -393,8 +393,9 @@ void SettingsLoader::FindFragmentsAndMergeIntoUserSettings(bool generateExtensio
     for (const auto& [rfid, subPath] : std::array{
              std::pair{ FOLDERID_LocalAppData, FragmentsPath },
              std::pair{ FOLDERID_ProgramData, FragmentsPath },
+             // There's intentionally no Claudy folder in ProgramData. Any user can create folders there, and
+             // could use fragments to run commands as somebody else. ProgramData\Microsoft is protected.
              std::pair{ FOLDERID_LocalAppData, ClaudyFragmentsPath },
-             std::pair{ FOLDERID_ProgramData, ClaudyFragmentsPath },
          })
     {
         wil::unique_cotaskmem_string folder;

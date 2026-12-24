@@ -18,7 +18,7 @@
 
 <img src=".github/assets/screenshot.png" alt="Claudy with three Claude Code sessions: one done, one working and one waiting for permission to run a command. The sidebar lists open and recent sessions, and the status bar shows the folder, Git branch and the pending question." width="100%">
 
-Claudy is a fork of [Windows Terminal](https://github.com/microsoft/terminal) with Claude Code support built into the app itself, plus a few favourites from [Cmder](https://github.com/cmderdev/cmder). You keep the tabs, panes, themes and GPU rendering of Windows Terminal. It runs from its own folder and leaves an installed Windows Terminal alone.
+Claudy is an unofficial fork of [Windows Terminal](https://github.com/microsoft/terminal) with Claude Code support built into the app itself, plus a few favourites from [Cmder](https://github.com/cmderdev/cmder). You keep the tabs, panes, themes and GPU rendering of Windows Terminal. It runs from its own folder and leaves an installed Windows Terminal alone.
 
 ## Features
 
@@ -39,7 +39,7 @@ Claude Code reports its own status to the terminal, so there are **no hooks to i
 
 - **Status bar** with the folder, the Git branch, what Claude is doing, and how many sessions are working or waiting. Click a count to jump to that session.
 - **Sidebar** with your open sessions, waiting ones first, and recent sessions in the current folder. Click one to resume it.
-- **Alerts** when a session you aren't looking at needs you or finishes. Claudy flashes its taskbar button by default. Windows notifications are optional.
+- **Alerts** when a session you aren't looking at needs you or finishes. By default, Claudy flashes its taskbar button when its window is in the background. Windows notifications are optional.
 - **Claude tabs and splits** that open in the folder you're already in.
 - **Ready-made layouts** in the command palette: *Claude + shell* and *Two Claudes side by side*.
 
@@ -119,7 +119,7 @@ The finished app is in `bin\Claudy`. To check that it starts, run `tools\Test-Cl
 | Path | Contents |
 |:--|:--|
 | `src/cascadia/TerminalApp/Claude*` | Status bar, sidebar, alerts and Claude actions |
-| `src/terminal/adapter/ProgramStatus*` | The status protocol (OSC 7501) |
+| `src/terminal/parser/ProgramStatus.cpp`, `src/terminal/adapter/ProgramStatus*` | The status protocol (OSC 7501) |
 | `src/cascadia/TerminalSettingsModel/ClaudeCodeGenerator.cpp` | Finds Claude Code and creates its profile |
 | `src/claudy/shell` | Prompt, aliases and start-up scripts |
 | `tools/*Claudy*` | Build, packaging, launch test and icons |
@@ -136,6 +136,6 @@ The finished app is in `bin\Claudy`. To check that it starts, run `tools\Test-Cl
 
 Claudy is built on [Windows Terminal](https://github.com/microsoft/terminal) by Microsoft and its contributors, whose full history is kept in this repository. The status protocol code is adapted from Microsoft's [Intelligent Terminal](https://github.com/microsoft/intelligent-terminal). The shell features are inspired by [Cmder](https://github.com/cmderdev/cmder).
 
-The code is available under the [MIT License](LICENSE). Third-party notices are in [NOTICE.md](NOTICE.md), and the terms for icons and images are in [res/README.md](res/README.md).
+The code is available under the [MIT License](LICENSE). The Microsoft components bundled with the download keep their own terms. Third-party notices are in [NOTICE.md](NOTICE.md), and the terms for icons and images are in [res/README.md](res/README.md).
 
-<sub>Claudy is an independent project. It is not affiliated with, endorsed by or supported by Microsoft or Anthropic. Windows is a trademark of Microsoft. Claude is a trademark of Anthropic.</sub>
+Claudy is an independent, unofficial project. It is not affiliated with, endorsed by or supported by Microsoft or Anthropic. Windows is a trademark of Microsoft. Claude is a trademark of Anthropic.

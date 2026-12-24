@@ -55,15 +55,27 @@ Copy-Item -Path (Join-Path $root 'LICENSE') -Destination $app.FullName
 & (Join-Path $root 'build\scripts\Generate-ThirdPartyNotices.ps1') `
     -MarkdownNoticePath (Join-Path $root 'NOTICE.md') -OutputPath (Join-Path $app.FullName 'NOTICE.html')
 
+# Microsoft's prebuilt WinUI library comes with its own terms, which have to travel with it.
+Copy-Item -Path (Join-Path $root "packages\Microsoft.UI.Xaml.$xamlVersion\license.txt") -Destination (Join-Path $app.FullName 'Microsoft.UI.Xaml\LICENSE.txt')
+
 # Nothing in the package may land on top of the user's settings.
 If (Test-Path (Join-Path $app.FullName 'settings')) { Throw 'The package unexpectedly contains a settings folder.' }
 
 # Without OpenConsole.exe the app silently falls back to Windows' own, older conhost, and
 # without resources.pri it does not start.
 ForEach ($required in 'WindowsTerminal.exe', 'OpenConsole.exe', 'TerminalApp.dll', 'Microsoft.UI.Xaml.dll', 'resources.pri', 'CascadiaMono.ttf', '.portable', 'profiles.schema.json',
+    'LICENSE', 'NOTICE.html', 'Microsoft.UI.Xaml\LICENSE.txt',
     'shell\claudy-init.cmd', 'shell\claudy-init.ps1', 'shell\alias.cmd', 'shell\aliases.default.txt', 'shell\aliases.default.ps1') {
     If (-not (Test-Path (Join-Path $app.FullName $required))) { Throw "The package is missing $required" }
 }
+
+# The release download. It is made from the staging copy, which was never started, so it can't
+# contain anyone's settings.
+$download = Join-Path $root "bin\Claudy-$Platform.zip"
+Rename-Item -Path $app.FullName -NewName 'Claudy'
+$app = Get-Item (Join-Path $staging 'Claudy')
+If (Test-Path $download) { Remove-Item $download }
+[IO.Compression.ZipFile]::CreateFromDirectory($app.FullName, $download, 'SmallestSize', $true)
 
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 Try {
@@ -77,3 +89,4 @@ Try {
     Throw "Could not update $Destination. Close any window running from that folder and try again. ($($_.Exception.Message))"
 }
 "Portable app: $(Join-Path $Destination 'WindowsTerminal.exe')"
+"Download: $download"

@@ -7,4 +7,4 @@ Bug reports, ideas and pull requests are welcome.
 - **Before a pull request:** build the app and run `tools\Test-ClaudyLaunch.ps1`. If you changed the shell files, also run `src\claudy\shell\tests\Test-ClaudyShell.ps1`.
 - **Keep upstream files close to upstream.** Put new code in its own files where you can. That keeps updates from Windows Terminal easy to merge.
 
-The coding guidelines in [doc](doc) come from Windows Terminal and still apply.
+Follow the coding guidelines from Windows Terminal: [style](doc/STYLE.md), [exceptions](doc/EXCEPTIONS.md), [WIL](doc/WIL.md) and [code organization](doc/ORGANIZATION.md). Other files in `doc` describe Microsoft's own process and may not apply here.

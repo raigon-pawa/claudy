@@ -383,6 +383,11 @@ Set-Location HKCU:\Software; $result.Prompts['registry'] = [string](prompt)
         $null = [IO.Directory]::CreateDirectory("$config\profile.d")
         [IO.File]::WriteAllText("$config\profile.d\10-test.ps1", "Set-PSReadLineOption -HistorySaveStyle SaveNothing`r`n`$fromProfileD = 'yes'`r`n")
         [IO.File]::WriteAllText("$config\profile.d\20-broken.ps1", "throw 'broken on purpose'`r`n")
+        foreach ($name in 'local', 'marked') {
+            Remove-Item "$out\$name.txt" -ErrorAction Ignore
+            [IO.File]::WriteAllText("$WorkRoot\$name.ps1", "'ran' > '$out\$name.txt'`r`n")
+        }
+        Set-Content -LiteralPath "$WorkRoot\marked.ps1" -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
         Remove-Item "$out\claude.txt" -ErrorAction Ignore
         $screen = [ClaudyPty]::Run("`"$exe`" -NoLogo -NoProfile -NoExit -ExecutionPolicy Bypass -File `"$app\shell\claudy-init.ps1`"", $repo, "$lambda", @(
                 "`$fromProfileD > '$out\profiled.txt'"
@@ -397,6 +402,8 @@ Set-Location HKCU:\Software; $result.Prompts['registry'] = [string](prompt)
                 '..'
                 "(Get-Location).Path > '$out\up.txt'"
                 "(Get-Command find.exe, sort.exe -CommandType Application | ForEach-Object Source) > '$out\where.txt'"
+                "& '$WorkRoot\local.ps1'"
+                "& '$WorkRoot\marked.ps1'"
                 'exit'
             ), 20000)
         Check 'the session finished' (-not $screen.StartsWith('<TIMEOUT>')) $screen
@@ -413,6 +420,8 @@ Set-Location HKCU:\Software; $result.Prompts['registry'] = [string](prompt)
         Same 'ccc continues, also in a pipeline' $claude[1].Trim() '[--continue]'
         Same 'ccr resumes' $claude[2] '[--resume abc]'
         Same '.. goes up' (& $read 'up.txt') $WorkRoot
+        Check 'your own scripts run' (Test-Path -LiteralPath "$out\local.txt") $screen
+        Check 'a downloaded, unsigned script is still blocked' (-not (Test-Path -LiteralPath "$out\marked.txt")) $screen
         Check "Windows' find comes first" (((& $read 'where.txt') -split '\r?\n')[0] -eq "$sys\find.exe") (& $read 'where.txt')
     }
 } finally {
