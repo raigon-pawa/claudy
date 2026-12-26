@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=Claudy
+GenericName=Terminal
+Comment=A terminal built around Claude Code
+Exec=claudy
+Icon=io.github.raigon_pawa.claudy
+Terminal=false
+Categories=System;TerminalEmulator;GTK;
+Keywords=shell;prompt;command;commandline;cmd;claude;
+StartupNotify=true
+StartupWMClass=io.github.raigon_pawa.claudy
+Actions=new-window;claude;
+X-GNOME-UsesNotifications=true
+
+[Desktop Action new-window]
+Name=New Window
+Exec=claudy
+
+[Desktop Action claude]
+Name=New Claude Session
+Exec=claudy --claude

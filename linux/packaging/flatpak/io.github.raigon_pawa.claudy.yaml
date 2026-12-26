@@ -1,0 +1,49 @@
+id: io.github.raigon_pawa.claudy
+runtime: org.gnome.Platform
+runtime-version: "50"
+sdk: org.gnome.Sdk
+command: claudy
+default-branch: stable
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # The terminals have to be those of the real system.
+  - --device=all
+  # Your shell and Claude Code run outside of the sandbox, just like in any other terminal.
+  - --talk-name=org.freedesktop.Flatpak
+  - --filesystem=host
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /share/doc
+  - /share/gir-1.0
+  - /share/vala
+  - "*.la"
+modules:
+  - name: vte
+    buildsystem: meson
+    config-opts:
+      - -Dgtk3=true
+      - -Dgtk4=false
+      - -Dgir=true
+      - -Dvapi=false
+      - -Ddocs=false
+      - -Dglade=false
+      - -D_systemd=false
+    sources:
+      - type: archive
+        url: https://download.gnome.org/sources/vte/0.76/vte-0.76.4.tar.xz
+        sha256: 9c52d1da6c6f7409289351fc1cba8948cd3b47d048cbfede763a0f75b77453cc
+  - name: claudy
+    buildsystem: simple
+    build-commands:
+      - PREFIX=/app DESTDIR=/ EXEC=claudy sh packaging/install.sh
+      - python3 -m compileall -q /app/share/claudy
+      - install -D -m 644 LICENSE /app/share/licenses/io.github.raigon_pawa.claudy/LICENSE
+    sources:
+      - type: dir
+        path: ../..
+        skip: [packaging/flatpak]
+      - type: file
+        path: ../../../LICENSE

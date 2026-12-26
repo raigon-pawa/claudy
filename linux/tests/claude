@@ -1,0 +1,28 @@
+#!/usr/bin/python3
+# Licensed under the MIT license.
+# A stand-in for Claude Code, for the tests. Commands on stdin: working|blocked|done|idle|error [message], title X, bye
+import sys,base64,os,json,time,tty,termios
+def b(s): return base64.b64encode(s.encode()).decode()
+def w(s): sys.stdout.write(s); sys.stdout.flush()
+def st(s,m=''): w('\x1b]7501;app=claude-code:state=%s%s%s\x1b\\'%(s,':kind=permission' if s=='blocked' else '',':msg='+b(m) if m else ''))
+sid='%08x-1111-2222-3333-444444444444'%os.getpid()
+cfg=os.path.expanduser('~/.claude'); os.makedirs(cfg+'/sessions',exist_ok=True)
+d={'pid':os.getpid(),'sessionId':sid,'cwd':os.getcwd()}
+if 'rc' in sys.argv: d['bridgeSessionId']='x'
+json.dump(d,open(cfg+'/sessions/%d.json'%os.getpid(),'w'))
+import re
+p=cfg+'/projects/'+re.sub('[^A-Za-z0-9]','-',os.getcwd()); os.makedirs(p,exist_ok=True)
+open(p+'/'+sid+'.jsonl','w').write(json.dumps({'type':'user','message':{'content':'Fix the flaky login test'}})+'\n')
+w('\x1b]0;\u2733 Claude Code\x07'); st('idle')
+w('\x1b[38;2;217;119;87m\u2590\u259b\u2588\u2588\u2588\u259c\u258c\x1b[0m  \x1b[1mStand-in\x1b[0m %s\r\n\r\n'%' '.join(sys.argv[1:]))
+print('args',sys.argv[1:],'tty',os.ttyname(0),'TERM',os.environ.get('TERM_PROGRAM'),os.environ.get('VTE_VERSION'),os.get_terminal_size())
+while True:
+    w('\x1b[2m> \x1b[0m'); l=sys.stdin.readline()
+    if not l: break
+    l=l.strip(); c,_,m=l.partition(' ')
+    if c in('working','blocked','done','idle','error'): st(c,m)
+    elif c=='title': w('\x1b]0;\u2733 %s\x07'%m)
+    elif c=='/rename': open(cfg+'/renamed','a').write(sid+'\n'); st('working'); time.sleep(.5); w('\x1b]0;\u2733 login-test-fix\x07'); st('done')
+    elif c=='bye': st('clear'); break
+    elif c=='crash': os._exit(3)
+    else: print('?',repr(l))

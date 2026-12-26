@@ -1,0 +1,42 @@
+#!/bin/sh
+# Starts the Claudy in this folder with the libraries next to it.
+here=$(dirname "$(readlink -f "$0")")
+lib=$here/usr/lib
+
+# Programs that run in Claudy have to get their own variables back. See environment() in host.py.
+export CLAUDY_BUNDLE=1
+for name in LD_LIBRARY_PATH GI_TYPELIB_PATH GIO_MODULE_DIR GSETTINGS_SCHEMA_DIR GTK_EXE_PREFIX GTK_PATH GTK_MODULES GTK_IM_MODULE_FILE \
+    GDK_PIXBUF_MODULE_FILE XDG_DATA_DIRS; do
+    eval "export CLAUDY_ORIG_$name=\"\${$name:-}\""
+done
+
+libraries=$lib
+for folder in "$here"/usr/fallback/*; do
+    name=${folder##*/}
+    for place in /usr/lib64 /lib64 /usr/lib/"$(uname -m)"-linux-gnu /lib/"$(uname -m)"-linux-gnu /usr/lib /lib; do
+        [ -e "$place/$name" ] && continue 2
+    done
+    libraries=$libraries:$folder
+done
+export LD_LIBRARY_PATH="$libraries${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export GI_TYPELIB_PATH="$lib/girepository-1.0"
+export GIO_MODULE_DIR="$lib/gio/modules"
+export GSETTINGS_SCHEMA_DIR="$here/usr/share/glib-2.0/schemas"
+export GTK_EXE_PREFIX="$here/usr"
+export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$here/usr/share"
+unset GTK_PATH GTK_MODULES GDK_PIXBUF_MODULE_FILE
+
+# This file has to contain the full paths, and those are different every time.
+cache=${XDG_RUNTIME_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}}/claudy
+if mkdir -p "$cache" 2>/dev/null && sed "s|@LIB@|$lib|" "$lib/im/immodules.cache" >"$cache/immodules.$$" 2>/dev/null; then
+    mv -f "$cache/immodules.$$" "$cache/immodules.cache"
+    export GTK_IM_MODULE_FILE="$cache/immodules.cache"
+fi
+
+exec "$here/usr/bin/python3" -I -S -c '
+import sys
+root = sys.argv.pop(1)
+sys.argv[0] = "claudy"
+sys.path[:0] = [root + "/usr/share/claudy", root + "/usr/lib/site"]
+from claudy.app import main
+sys.exit(main())' "$here" "$@"

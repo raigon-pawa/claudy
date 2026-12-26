@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.raigon_pawa.claudy</id>
+  <name>Claudy</name>
+  <summary>A terminal built around Claude Code</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.raigon_pawa">
+    <name>raigon-pawa</name>
+  </developer>
+  <description>
+    <p>Run several Claude Code sessions at once and see which one needs you.</p>
+    <ul>
+      <li>Tabs that show whether Claude is working, waiting for you or done</li>
+      <li>A sidebar with your open and recent sessions</li>
+      <li>A status bar with the folder, the Git branch and what Claude is doing</li>
+      <li>Notifications when a session needs you</li>
+      <li>Tabs, split panes, a command palette and themes</li>
+    </ul>
+    <p>Claudy is an unofficial project. It isn't affiliated with Anthropic.</p>
+  </description>
+  <launchable type="desktop-id">io.github.raigon_pawa.claudy.desktop</launchable>
+  <url type="homepage">https://github.com/raigon-pawa/claudy</url>
+  <url type="bugtracker">https://github.com/raigon-pawa/claudy/issues</url>
+  <provides>
+    <binary>claudy</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.2.0" date="2026-12-27"/>
+  </releases>
+</component>
