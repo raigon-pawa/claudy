@@ -69,9 +69,9 @@
       </uap:VisualElements>
 
       <Extensions>
-        <uap3:Extension Category="windows.appExecutionAlias" Executable="wtd.exe" EntryPoint="Windows.FullTrustApplication">
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="claudy-shim.exe" EntryPoint="Windows.FullTrustApplication">
           <uap3:AppExecutionAlias>
-            <desktop:ExecutionAlias Alias="wtd.exe" />
+            <desktop:ExecutionAlias Alias="claudy.exe" />
           </uap3:AppExecutionAlias>
         </uap3:Extension>
         <uap5:Extension Category="windows.startupTask">
@@ -120,11 +120,11 @@
                 <com:ExeServer DisplayName="OpenConsole" Executable="OpenConsole.exe">
                     <com:Class Id="71C89636-40DD-4618-A5E7-F81DD68E88EB"/>
                 </com:ExeServer>
-                <com:ExeServer DisplayName="WindowsTerminal" Executable="WindowsTerminal.exe">
+                <com:ExeServer DisplayName="Claudy" Executable="Claudy.exe">
                     <com:Class Id="243087C1-60C0-433B-84EA-9D3D165E142F"/>
                 </com:ExeServer>
-                <com:SurrogateServer DisplayName="WindowsTerminalShellExt">
-                    <com:Class Id="f8419808-0467-4e1e-8fe6-aa9bc4b54d83" Path="WindowsTerminalShellExt.dll" ThreadingModel="STA"/>
+                <com:SurrogateServer DisplayName="ClaudyShellExt">
+                    <com:Class Id="f8419808-0467-4e1e-8fe6-aa9bc4b54d83" Path="ClaudyShellExt.dll" ThreadingModel="STA"/>
                 </com:SurrogateServer>
             </com:ComServer>
         </com:Extension>

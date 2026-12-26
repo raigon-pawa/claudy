@@ -50,6 +50,7 @@ namespace ControlUnitTests
 
         TEST_METHOD(TestProgramStatus);
         TEST_METHOD(TestProgramStatusAcrossWindows);
+        TEST_METHOD(TestIsPromptEmpty);
 
         TEST_CLASS_SETUP(ModuleSetup)
         {
@@ -878,5 +879,66 @@ namespace ControlUnitTests
         core->_raiseProgramStatusChanged();
         VERIFY_ARE_EQUAL(3, events);
         VERIFY_IS_FALSE(core->IsProgramStatusAcknowledged());
+    }
+
+    void ControlCoreTests::TestIsPromptEmpty()
+    {
+        const ::Microsoft::Terminal::Core::ControlKeyStates none{};
+        const ::Microsoft::Terminal::Core::ControlKeyStates ctrl{ ::Microsoft::Terminal::Core::ControlKeyStates::LeftCtrlPressed };
+        const ::Microsoft::Terminal::Core::ControlKeyStates shift{ ::Microsoft::Terminal::Core::ControlKeyStates::ShiftPressed };
+
+        const auto run = [&](const auto& beforeTurn, const auto& duringTurn, const auto& afterTurn) {
+            auto [settings, conn] = _createSettingsAndConnection();
+            auto core = createCore(*settings, *conn);
+            VERIFY_IS_NOT_NULL(core);
+            _standardInit(core);
+
+            const auto report = [&](const std::wstring_view state) {
+                conn->WriteInput(winrt_wstring_to_array_view(fmt::format(FMT_COMPILE(L"\x1b]7501;state={}:app=claude\x7"), state)));
+                core->_raiseProgramStatusChanged();
+            };
+            const auto press = [&](const WORD vkey, const ::Microsoft::Terminal::Core::ControlKeyStates modifiers) {
+                core->TrySendKeyEvent(vkey, 0, modifiers, true);
+                core->TrySendKeyEvent(vkey, 0, modifiers, false);
+            };
+
+            report(L"idle");
+            VERIFY_IS_FALSE(core->IsPromptEmpty());
+            beforeTurn(*core, press);
+            report(L"working");
+            VERIFY_IS_FALSE(core->IsPromptEmpty());
+            duringTurn(*core, press, report);
+            report(L"done");
+            afterTurn(*core, press, report);
+            return core->IsPromptEmpty();
+        };
+        const auto nothing = [](auto&&...) {};
+        const auto submit = [&](auto&& core, auto&& press) {
+            core.SendCharEvent(L'a', 0, none);
+            press(VK_RETURN, none);
+        };
+
+        Log::Comment(L"The prompt was sent from here, or from another device");
+        VERIFY_IS_TRUE(run(submit, nothing, nothing));
+        VERIFY_IS_TRUE(run(nothing, nothing, nothing));
+
+        Log::Comment(L"There's an unfinished prompt");
+        VERIFY_IS_FALSE(run(submit, [&](auto&& core, auto&&...) { core.SendCharEvent(L'b', 0, none); }, nothing));
+        VERIFY_IS_FALSE(run(submit, [&](auto&& core, auto&&...) { core.PasteText(L"b"); }, nothing));
+        VERIFY_IS_FALSE(run(submit, nothing, [&](auto&& core, auto&&...) { core.SendInput(L"b"); }));
+        VERIFY_IS_FALSE(run([&](auto&&, auto&& press) { press(VK_RETURN, shift); }, nothing, nothing));
+        VERIFY_IS_FALSE(run([&](auto&&, auto&& press) { press(VK_OEM_5, none); press(VK_RETURN, none); }, nothing, nothing));
+
+        Log::Comment(L"There may be one");
+        VERIFY_IS_FALSE(run([&](auto&& core, auto&& press) { press('S', ctrl); submit(core, press); }, nothing, nothing));
+        VERIFY_IS_FALSE(run(submit, [&](auto&&, auto&& press, auto&& report) { report(L"blocked"); press(VK_RETURN, none); report(L"working"); }, nothing));
+
+        Log::Comment(L"Keys that aren't input don't matter");
+        VERIFY_IS_TRUE(run(submit, [&](auto&&, auto&& press, auto&&) { press(VK_SHIFT, shift); }, nothing));
+
+        Log::Comment(L"The program moved on or it's gone");
+        VERIFY_IS_FALSE(run(submit, nothing, [&](auto&&, auto&&, auto&& report) { report(L"working"); }));
+        VERIFY_IS_FALSE(run(submit, nothing, [&](auto&&, auto&&, auto&& report) { report(L"clear"); }));
+        VERIFY_IS_FALSE(run(submit, nothing, [&](auto&& core, auto&& press, auto&&) { VERIFY_IS_TRUE(core.IsPromptEmpty()); press(VK_RETURN, none); }));
     }
 }

@@ -92,6 +92,8 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         bool IsProgramStatusActive() const;
         bool IsProgramStatusAcknowledged() const;
         void AcknowledgeProgramStatus();
+        bool IsPromptEmpty() const;
+        bool TrySubmitCommand(const winrt::hstring& command);
 
         hstring Title();
         Windows::Foundation::IReference<winrt::Windows::UI::Color> TabColor() noexcept;

@@ -578,6 +578,10 @@ namespace winrt::TerminalApp::implementation
         SafeDispatcherTimer _claudeDirectoryTimer;
         winrt::hstring _claudeDirectory;
         bool _claudeBranchPending{ false };
+        std::shared_ptr<ThrottledFunc<>> _updateClaudeProcessesThrottled;
+        SafeDispatcherTimer _claudeProcessTimer;
+        bool _claudeProcessesPending{ false };
+        bool _claudeTitlePending{ false };
 
         struct ClaudeAlert;
 
@@ -589,6 +593,8 @@ namespace winrt::TerminalApp::implementation
         void _updateClaudeUi();
         void _updateClaudeDirectory();
         safe_void_coroutine _updateClaudeBranch();
+        safe_void_coroutine _updateClaudeProcesses();
+        void _updateClaudeProcessTimer();
         bool _isClaudeStatusBarVisible() const;
         bool _isClaudeSidebarVisible() const;
         void _createClaudeSidebar();

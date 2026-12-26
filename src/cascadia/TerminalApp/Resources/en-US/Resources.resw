@@ -592,8 +592,8 @@
     <value>No matching tab name</value>
   </data>
   <data name="CmdPalCommandlinePrompt" xml:space="preserve">
-    <value>Enter a wt commandline to run</value>
-    <comment>{Locked="wt"} </comment>
+    <value>Enter a claudy command line to run</value>
+    <comment>{Locked="claudy"} </comment>
   </data>
   <data name="SuggestionsControl_NestedCommandAnnouncement" xml:space="preserve">
     <value>More options for "{}"</value>
@@ -1072,6 +1072,26 @@
   <data name="ClaudeStatusBar_Branch" xml:space="preserve">
     <value>Git branch: {0}</value>
     <comment>{Locked="Git"} Tooltip and screen reader text. {0} is the name of a branch</comment>
+  </data>
+  <data name="ClaudeBuddy_Asleep" xml:space="preserve">
+    <value>The goose is asleep. Claude has nothing to do.</value>
+    <comment>{Locked="Claude"}Tooltip and screen reader text of the cartoon goose in the status bar. </comment>
+  </data>
+  <data name="ClaudeBuddy_Working" xml:space="preserve">
+    <value>The goose is on the move. Claude is working.</value>
+    <comment>{Locked="Claude"}Tooltip and screen reader text of the cartoon goose in the status bar. </comment>
+  </data>
+  <data name="ClaudeBuddy_Blocked" xml:space="preserve">
+    <value>Honk! Claude is waiting for you.</value>
+    <comment>{Locked="Claude"}Tooltip and screen reader text of the cartoon goose in the status bar. "Honk" is the sound that it makes</comment>
+  </data>
+  <data name="ClaudeBuddy_Done" xml:space="preserve">
+    <value>The goose is happy. Claude is done.</value>
+    <comment>{Locked="Claude"}Tooltip and screen reader text of the cartoon goose in the status bar. </comment>
+  </data>
+  <data name="ClaudeBuddy_Error" xml:space="preserve">
+    <value>The goose is sad. Claude ran into a problem.</value>
+    <comment>{Locked="Claude"}Tooltip and screen reader text of the cartoon goose in the status bar. </comment>
   </data>
   <data name="ClaudeStatusBar_WorkingCount" xml:space="preserve">
     <value>{0} working</value>

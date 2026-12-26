@@ -20,6 +20,8 @@ namespace winrt::Microsoft::Terminal::Settings::Editor::implementation
 
         PERMANENT_OBSERVABLE_PROJECTED_SETTING(_settings.GlobalSettings(), ShowClaudeSidebar);
         PERMANENT_OBSERVABLE_PROJECTED_SETTING(_settings.GlobalSettings(), ShowStatusBar);
+        PERMANENT_OBSERVABLE_PROJECTED_SETTING(_settings.GlobalSettings(), ShowBuddy);
+        PERMANENT_OBSERVABLE_PROJECTED_SETTING(_settings.GlobalSettings(), ClaudeRequestTitles);
         GETSET_BINDABLE_ENUM_SETTING(ClaudeNotifications, Model::ClaudeNotificationStyle, _settings.GlobalSettings().ClaudeNotifications);
 
     private:

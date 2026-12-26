@@ -40,6 +40,10 @@ If (-not $zip) { Throw 'The unpackaged distribution script did not produce a zip
 Expand-Archive -Path $zip.FullName -DestinationPath $staging
 $app = Get-ChildItem $staging -Directory -Filter 'terminal-*' | Select-Object -First 1
 
+# The claudy command. It's in a folder of its own, so that adding it to PATH adds nothing else.
+New-Item -ItemType Directory -Path (Join-Path $app.FullName 'bin') | Out-Null
+Move-Item -Path (Join-Path $app.FullName 'claudy-shim.exe') -Destination (Join-Path $app.FullName 'bin\claudy.exe')
+
 # The prompts, aliases and other shell files that the Claudy profiles start.
 $shellSource = Join-Path $root 'src\claudy\shell'
 If (-not (Test-Path (Join-Path $shellSource 'claudy-init.cmd'))) { Throw "The Claudy shell files are missing from $shellSource" }
@@ -63,7 +67,7 @@ If (Test-Path (Join-Path $app.FullName 'settings')) { Throw 'The package unexpec
 
 # Without OpenConsole.exe the app silently falls back to Windows' own, older conhost, and
 # without resources.pri it does not start.
-ForEach ($required in 'WindowsTerminal.exe', 'OpenConsole.exe', 'TerminalApp.dll', 'Microsoft.UI.Xaml.dll', 'resources.pri', 'CascadiaMono.ttf', '.portable', 'profiles.schema.json',
+ForEach ($required in 'Claudy.exe', 'bin\claudy.exe', 'OpenConsole.exe', 'TerminalApp.dll', 'Microsoft.UI.Xaml.dll', 'resources.pri', 'CascadiaMono.ttf', '.portable', 'profiles.schema.json',
     'LICENSE', 'NOTICE.html', 'Microsoft.UI.Xaml\LICENSE.txt',
     'shell\claudy-init.cmd', 'shell\claudy-init.ps1', 'shell\alias.cmd', 'shell\aliases.default.txt', 'shell\aliases.default.ps1') {
     If (-not (Test-Path (Join-Path $app.FullName $required))) { Throw "The package is missing $required" }
@@ -85,8 +89,11 @@ Try {
     Get-ChildItem $shell -Recurse -File |
         Where-Object { -not (Test-Path (Join-Path $app.FullName "shell\$([IO.Path]::GetRelativePath($shell, $_.FullName))")) } |
         Remove-Item -Force
+    # Up to 0.1.0 these had the names that they have in Windows Terminal.
+    'WindowsTerminal.exe', 'WindowsTerminalShellExt.dll', 'wtd.exe' | ForEach-Object { Join-Path $Destination $_ } |
+        Where-Object { Test-Path $_ } | Remove-Item -Force
 } Catch [IO.IOException] {
     Throw "Could not update $Destination. Close any window running from that folder and try again. ($($_.Exception.Message))"
 }
-"Portable app: $(Join-Path $Destination 'WindowsTerminal.exe')"
+"Portable app: $(Join-Path $Destination 'Claudy.exe')"
 "Download: $download"

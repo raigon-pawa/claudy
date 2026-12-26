@@ -13,6 +13,8 @@ namespace TerminalApp
         void UpdateBranch(String branch);
         void UpdateStatus(Microsoft.Terminal.Control.ProgramStatusInfo status);
         void UpdateCounts(UInt32 working, UInt32 waiting);
+        // The mood is the most important state of all the tabs.
+        void UpdateBuddy(Boolean visible, Microsoft.Terminal.Control.ProgramState mood);
 
         // If the background is null, the one of the current system theme is used.
         void UpdateColors(Windows.UI.Xaml.Media.Brush background, Windows.UI.Xaml.ElementTheme theme);

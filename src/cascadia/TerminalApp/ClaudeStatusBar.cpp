@@ -216,6 +216,137 @@ namespace winrt::TerminalApp::implementation
     }
 
     // Method Description:
+    // - Shows or hides the goose, and lets it react to what's going on.
+    void ClaudeStatusBar::UpdateBuddy(const bool visible, const ProgramState mood)
+    {
+        BuddyButton().Visibility(_visibleIf(visible));
+        if (!visible)
+        {
+            _buddyTimer.Stop();
+            return;
+        }
+
+        if (_buddyPoses.empty())
+        {
+            for (size_t i = 0; i < static_cast<size_t>(ClaudeBuddy::Pose::Count); ++i)
+            {
+                _buddyPoses.emplace_back(ClaudeBuddy::Draw(static_cast<ClaudeBuddy::Pose>(i)));
+                BuddyPoses().Children().Append(_buddyPoses.back());
+            }
+            _buddyTimer.Interval(std::chrono::milliseconds{ 450 });
+            _buddyTimer.Tick([weakThis = get_weak()](auto&&, auto&&) {
+                if (const auto self = weakThis.get())
+                {
+                    ++self->_buddyFrame;
+                    self->_buddyHonks -= self->_buddyHonks != 0;
+                    self->_animateBuddy();
+                }
+            });
+        }
+        else if (_buddyMood == mood)
+        {
+            return;
+        }
+        _buddyMood = mood;
+
+        winrt::hstring description;
+        switch (mood)
+        {
+        case ProgramState::Blocked:
+            description = RS_(L"ClaudeBuddy_Blocked");
+            break;
+        case ProgramState::Error:
+            description = RS_(L"ClaudeBuddy_Error");
+            break;
+        case ProgramState::Working:
+            description = RS_(L"ClaudeBuddy_Working");
+            break;
+        case ProgramState::Done:
+            description = RS_(L"ClaudeBuddy_Done");
+            break;
+        default:
+            description = RS_(L"ClaudeBuddy_Asleep");
+            break;
+        }
+        AutomationProperties::SetName(BuddyButton(), description);
+        ToolTipService::SetToolTip(BuddyButton(), winrt::box_value(description));
+        _animateBuddy();
+    }
+
+    // Method Description:
+    // - Shows the current frame, and makes sure that the timer only runs if there's another one.
+    void ClaudeStatusBar::_animateBuddy()
+    {
+        using ClaudeBuddy::Pose;
+
+        const auto second = (_buddyFrame & 1) != 0;
+        auto isMoving = true;
+
+        if (_buddyHonks != 0 || _buddyMood == ProgramState::Blocked)
+        {
+            _showBuddy(second ? Pose::Honk : Pose::Walk2, second);
+        }
+        else if (_buddyMood == ProgramState::Working)
+        {
+            _showBuddy(second ? Pose::Walk2 : Pose::Walk1, false);
+        }
+        else
+        {
+            isMoving = false;
+            _showBuddy(_buddyMood == ProgramState::Done  ? Pose::Happy :
+                       _buddyMood == ProgramState::Error ? Pose::Sad :
+                                                           Pose::Sleep,
+                       false);
+        }
+
+        // Some people turn off the animations in Windows. A goose that stands still tells them the same.
+        if (isMoving && !Windows::UI::ViewManagement::UISettings{}.AnimationsEnabled())
+        {
+            isMoving = false;
+            _buddyHonks = 0;
+            _showBuddy(_buddyMood == ProgramState::Blocked ? Pose::Honk : Pose::Walk1, false);
+        }
+
+        if (!isMoving)
+        {
+            _buddyTimer.Stop();
+        }
+        else if (!_buddyTimer.IsEnabled())
+        {
+            _buddyTimer.Start();
+        }
+    }
+
+    void ClaudeStatusBar::_showBuddy(const ClaudeBuddy::Pose pose, const bool hop)
+    {
+        for (size_t i = 0; i < _buddyPoses.size(); ++i)
+        {
+            til::at(_buddyPoses, i).Visibility(_visibleIf(i == static_cast<size_t>(pose)));
+        }
+        BuddyPoses().Margin(ThicknessHelper::FromLengths(0, hop ? 0 : 2, 0, hop ? 2 : 0));
+    }
+
+    // Method Description:
+    // - Brings the user to the tab that the goose is excited about. If there's none, it just honks.
+    void ClaudeStatusBar::_buddyClick(const winrt::IInspectable& /*sender*/, const RoutedEventArgs& /*args*/)
+    {
+        if (_buddyMood == ProgramState::Blocked)
+        {
+            NextWaitingRequested.raise(*this, nullptr);
+        }
+        else if (_buddyMood == ProgramState::Working)
+        {
+            NextWorkingRequested.raise(*this, nullptr);
+        }
+        else
+        {
+            _buddyFrame = 1;
+            _buddyHonks = 4;
+            _animateBuddy();
+        }
+    }
+
+    // Method Description:
     // - Sets the background and picks the theme (= the text colors) that's readable on it.
     void ClaudeStatusBar::UpdateColors(const Media::Brush& background, const ElementTheme& theme)
     {

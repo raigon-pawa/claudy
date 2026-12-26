@@ -1076,7 +1076,7 @@ winrt::hstring CascadiaSettings::ApplicationVersion()
         {
             WORD language, codepage;
         };
-        // Claudy: only WindowsTerminal.exe (nullptr) has version info. The DLLs don't have any.
+        // Claudy: only Claudy.exe (nullptr) has version info. The DLLs don't have any.
         auto filename{ wil::GetModuleFileNameW<std::wstring>(nullptr) };
         auto size{ GetFileVersionInfoSizeExW(0, filename.c_str(), nullptr) };
         THROW_LAST_ERROR_IF(size == 0);

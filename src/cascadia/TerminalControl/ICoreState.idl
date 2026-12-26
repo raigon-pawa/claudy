@@ -64,6 +64,12 @@ namespace Microsoft.Terminal.Control
         Boolean IsProgramStatusAcknowledged { get; };
         void AcknowledgeProgramStatus();
 
+        // True if a program that reports its status has just finished a turn, and nothing was typed
+        // into this terminal since the prompt for it was sent. So there can't be an unfinished one either.
+        Boolean IsPromptEmpty { get; };
+        // Types the command and presses enter, but only if IsPromptEmpty. Otherwise it returns false.
+        Boolean TrySubmitCommand(String command);
+
         String WorkingDirectory { get; };
 
         Windows.Foundation.IReference<Windows.UI.Color> TabColor { get; };

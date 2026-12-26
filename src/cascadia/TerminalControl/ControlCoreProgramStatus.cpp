@@ -66,6 +66,60 @@ namespace winrt::Microsoft::Terminal::Control::implementation
     }
 
     // Method Description:
+    // - Keeps track of whether there may be an unfinished prompt in the program's input field. We can't
+    //   look into it, so any input counts as one, until enter is pressed while the program is waiting for it.
+    // Arguments:
+    // - isEnter: true if the input was just the enter key, or some text that ends with it.
+    void ControlCore::_userInputSent(const bool isEnter)
+    {
+        ++_userInputCount;
+        _isPromptEmpty = false;
+
+        // While the program is busy, enter may also answer a question or queue up a
+        // command that opens a menu. And after a backslash it only adds another line.
+        const auto state = ProgramStatus().State;
+        _promptSubmitted = isEnter && !_afterBackslash && state != ProgramState::Working && state != ProgramState::Blocked;
+        _afterBackslash = false;
+    }
+
+    bool ControlCore::IsPromptEmpty() const noexcept
+    {
+        return _isPromptEmpty && !_isReadOnly;
+    }
+
+    // Method Description:
+    // - Sends a command to the program in this terminal on behalf of the UI. It must not end up in the
+    //   middle of what the user is writing, which is why this does nothing unless IsPromptEmpty.
+    // Return Value:
+    // - true if the command was typed.
+    bool ControlCore::TrySubmitCommand(const winrt::hstring& command)
+    {
+        if (!IsPromptEmpty() || _IsClosing() || command.empty())
+        {
+            return false;
+        }
+        _isPromptEmpty = false;
+        _writeInput(command);
+
+        // If it all came at once, it'd look like pasted text, in which enter is just a line break.
+        if (!_submitTimer)
+        {
+            _submitTimer = _dispatcher.CreateTimer();
+            _submitTimer.Interval(std::chrono::milliseconds{ 150 });
+            _submitTimer.IsRepeating(false);
+        }
+        _submitTimerRevoker = _submitTimer.Tick(winrt::auto_revoke, [weakThis = get_weak(), inputCount = _userInputCount](auto&&, auto&&) {
+            // If the user started to type in the meantime, then it's up to them.
+            if (const auto self = weakThis.get(); self && !self->_IsClosing() && self->_userInputCount == inputCount)
+            {
+                self->_writeInput(L"\r");
+            }
+        });
+        _submitTimer.Start();
+        return true;
+    }
+
+    // Method Description:
     // - Called whenever we're attached to a (new) UI thread. What we've published so far is
     //   kept, so that moving a terminal to another window doesn't look like a new status.
     void ControlCore::_setupProgramStatusNotifier()
@@ -109,6 +163,18 @@ namespace winrt::Microsoft::Terminal::Control::implementation
             {
                 _programStatusAcknowledged = false;
             }
+
+            const auto isBusy = [](const PS::Summary& s) { return s.state == PS::State::Working || s.state == PS::State::Blocked; };
+            const auto isReady = [](const PS::Summary& s) { return s.state == PS::State::Done || s.state == PS::State::Idle; };
+            if (isBusy(_publishedProgramStatus) && isReady(summary) && snapshot.nativeLeaseActive)
+            {
+                _isPromptEmpty = _promptSubmitted && !_promptMayBeStashed;
+            }
+            else if (!isReady(summary) || !snapshot.nativeLeaseActive)
+            {
+                _isPromptEmpty = false;
+            }
+
             _publishedProgramStatus = std::move(summary);
             _publishedProgramStatusActive = snapshot.nativeLeaseActive;
             ProgramStatusChanged.raise(*this, nullptr);

@@ -52,7 +52,7 @@ public:
 private:
     static const std::wregex _commandDelimiterRegex;
 
-    CLI::App _app{ "wt - Claudy, a terminal for Claude Code" };
+    CLI::App _app{ "claudy - a terminal for Claude Code" };
 
     // This is a helper struct to encapsulate all the options for a subcommand
     // that produces a NewTerminalArgs.

@@ -168,6 +168,8 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         bool IsProgramStatusActive() const;
         bool IsProgramStatusAcknowledged() const;
         void AcknowledgeProgramStatus();
+        bool IsPromptEmpty() const noexcept;
+        bool TrySubmitCommand(const winrt::hstring& command);
 
         hstring Title();
         Windows::Foundation::IReference<winrt::Windows::UI::Color> TabColor() noexcept;
@@ -324,6 +326,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         void _setupProgramStatusNotifier();
         void _queueProgramStatusChanged() const;
         void _raiseProgramStatusChanged();
+        void _userInputSent(bool isEnter);
 
         bool _setFontSizeUnderLock(float fontSize);
         void _updateFont();
@@ -333,6 +336,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
 
         void _handleControlC();
         void _sendInputToConnection(std::wstring_view wstr);
+        void _writeInput(std::wstring_view wstr);
 
 #pragma region TerminalCoreCallbacks
         void _terminalWarningBell();
@@ -443,6 +447,14 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         ::Microsoft::Console::VirtualTerminal::ProgramStatus::Summary _publishedProgramStatus;
         bool _publishedProgramStatusActive{ false };
         bool _programStatusAcknowledged{ false };
+        // See _userInputSent. These are only used on the UI thread as well.
+        uint64_t _userInputCount{ 0 };
+        bool _promptSubmitted{ true };
+        bool _promptMayBeStashed{ false };
+        bool _afterBackslash{ false };
+        bool _isPromptEmpty{ false };
+        winrt::Windows::System::DispatcherQueueTimer _submitTimer{ nullptr };
+        winrt::Windows::System::DispatcherQueueTimer::Tick_revoker _submitTimerRevoker;
 
         struct StashedColorScheme
         {

@@ -6,6 +6,7 @@
 
 #include <mmsystem.h>
 
+#include "Tab.h"
 #include "TerminalSettingsCache.h"
 #include "../../types/inc/utils.hpp"
 
@@ -93,7 +94,104 @@ namespace winrt::TerminalApp::implementation
 
     winrt::hstring TerminalPaneContent::Icon() const
     {
+        // If it's Claude Code's own profile, then its icon is already the right one, and the user may have picked another.
+        if (_isClaudeRunning && _isClaudeRemote)
+        {
+            return L"ms-appx:///ProfileGeneratorIcons/ClaudeCodeRemote.png";
+        }
+        if (_isClaudeRunning && _profile.Source() != ClaudeCodeProfileSource)
+        {
+            return L"ms-appx:///ProfileGeneratorIcons/ClaudeCode.png";
+        }
         return _profile.Icon().Resolved();
+    }
+
+    // Claude Code uses its own name as the title, until the session gets one. There may be a symbol in front of it.
+    static bool _isGenericClaudeTitle(std::wstring_view title) noexcept
+    {
+        static constexpr std::wstring_view name{ L"Claude Code" };
+        if (const auto space = title.find(L' '); space != std::wstring_view::npos && space <= 2 && !title.starts_with(name))
+        {
+            title.remove_prefix(space + 1);
+        }
+        return title == name;
+    }
+
+    winrt::hstring TerminalPaneContent::Title()
+    {
+        const auto title = _control.Title();
+        return !_claudeTitle.empty() && _isGenericClaudeTitle(title) ? _claudeTitle : title;
+    }
+
+    // Method Description:
+    // - Returns true if there's a Claude Code that doesn't have a title for its session.
+    bool TerminalPaneContent::IsClaudeUntitled() const
+    {
+        // Without the application's title we don't know, and the user chose the one that's shown.
+        return _isClaudeRunning && !_control.Settings().SuppressApplicationTitle() && _isGenericClaudeTitle(_control.Title());
+    }
+
+    // Method Description:
+    // - Must be called whenever there's news about the Claude Code in this terminal.
+    // Arguments:
+    // - info: what's currently running in here.
+    // - title: is shown for as long as IsClaudeUntitled. It's the user's first prompt, so it may be empty.
+    // Return Value:
+    // - true if our Icon has changed.
+    bool TerminalPaneContent::UpdateClaudeProcess(const ClaudeProcess::Info& info, const std::wstring_view title)
+    {
+        // This also works if it runs somewhere else, for instance in WSL or on another computer. But if
+        // we've seen its process, then that's more reliable, because it may be gone without a last report.
+        const auto isReported = IsProgramStatusActive() && til::starts_with_insensitive_ascii(std::wstring_view{ _programStatus.App }, L"claude");
+
+        const auto previousIcon = Icon();
+        _isClaudeLocal = info.isRunning || (_isClaudeLocal && isReported);
+        _isClaudeRunning = info.isRunning || (isReported && !_isClaudeLocal);
+        _isClaudeRemote = info.isRemote;
+        _claudeSessionId = info.sessionId;
+
+        if (const winrt::hstring newTitle{ IsClaudeUntitled() ? title : std::wstring_view{} }; _claudeTitle != newTitle)
+        {
+            _claudeTitle = newTitle;
+            TitleChanged.raise(*this, nullptr);
+        }
+        return Icon() != previousIcon;
+    }
+
+    // Method Description:
+    // - Asks Claude Code to come up with a title for its session, if it has none. Sessions that were started with
+    //   Remote Control never get one on their own. There's no other way to ask than its /rename command.
+    // - This only happens once per session, right after a turn, and never if there may be an unfinished prompt.
+    // Return Value:
+    // - true if this should be called again in a moment.
+    bool TerminalPaneContent::TryRequestClaudeTitle()
+    {
+        // A regular session gets its title at about the time when the first turn ends.
+        static constexpr auto patience = std::chrono::seconds{ 5 };
+
+        if (_claudeSessionId.empty() || _claudeSessionId == _claudeTitledSessionId || !IsClaudeUntitled() || !_control.IsPromptEmpty())
+        {
+            _claudeUntitledSince.reset();
+            return false;
+        }
+
+        const auto now = std::chrono::steady_clock::now();
+        if (!_claudeUntitledSince)
+        {
+            _claudeUntitledSince = now;
+        }
+        if (now - *_claudeUntitledSince < patience)
+        {
+            return true;
+        }
+
+        _claudeUntitledSince.reset();
+        if (_control.TrySubmitCommand(L"/rename"))
+        {
+            _claudeTitledSessionId = _claudeSessionId;
+            _claudeTitleRequested = true;
+        }
+        return false;
     }
 
     Windows::Foundation::IReference<winrt::Windows::UI::Color> TerminalPaneContent::TabColor() const noexcept
@@ -203,6 +301,11 @@ namespace winrt::TerminalApp::implementation
         if ((isBlocked || _isResult(_reportedState)) &&
             (previousState != _reportedState || (isBlocked && previousMessage != _programStatus.Message)))
         {
+            // The user didn't ask for a title, so they don't need to hear that it's done.
+            if (std::exchange(_claudeTitleRequested, false) && _reportedState == ProgramState::Done)
+            {
+                return;
+            }
             ProgramNeedsAttention.raise(*this, nullptr);
         }
     }

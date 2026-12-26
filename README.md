@@ -18,7 +18,7 @@
 
 <img src=".github/assets/screenshot.png" alt="Claudy with three Claude Code sessions: one done, one working and one waiting for permission to run a command. The sidebar lists open and recent sessions, and the status bar shows the folder, Git branch and the pending question." width="100%">
 
-Claudy is an unofficial fork of [Windows Terminal](https://github.com/microsoft/terminal) with Claude Code support built into the app itself, plus a few favourites from [Cmder](https://github.com/cmderdev/cmder). You keep the tabs, panes, themes and GPU rendering of Windows Terminal. It runs from its own folder and leaves an installed Windows Terminal alone.
+Claudy is an unofficial fork of [Windows Terminal](https://github.com/microsoft/terminal) with Claude Code support built into the app itself, plus a few favourites from [Cmder](https://github.com/cmderdev/cmder). You keep the tabs, panes, themes and GPU rendering of Windows Terminal. It has its own settings and leaves an installed Windows Terminal alone.
 
 ## Features
 
@@ -39,6 +39,9 @@ Claude Code reports its own status to the terminal, so there are **no hooks to i
 
 - **Status bar** with the folder, the Git branch, what Claude is doing, and how many sessions are working or waiting. Click a count to jump to that session.
 - **Sidebar** with your open sessions, waiting ones first, and recent sessions in the current folder. Click one to resume it.
+- **Tab icons that show what's running.** A tab changes its icon while Claude Code runs in it, and sessions connected to Remote Control (`claude rc`) get a blue one.
+- **Titles for untitled sessions.** Sessions started with Remote Control don't get a title on their own. Claudy shows your first prompt instead, and asks Claude for a title with `/rename` after its next turn, unless you've started typing.
+- **A goose** in the status bar that walks while Claude works, honks when Claude needs you and naps the rest of the time. Click it to go to that session.
 - **Alerts** when a session you aren't looking at needs you or finishes. By default, Claudy flashes its taskbar button when its window is in the background. Windows notifications are optional.
 - **Claude tabs and splits** that open in the folder you're already in.
 - **Ready-made layouts** in the command palette: *Claude + shell* and *Two Claudes side by side*.
@@ -48,7 +51,7 @@ Claude Code reports its own status to the terminal, so there are **no hooks to i
 - A two-line `λ` prompt with the folder, and the Git branch in PowerShell. A prompt you've set yourself is left alone.
 - **Aliases that persist**, for cmd and PowerShell. In cmd, add one with `alias gp=git push $*`.
 - Git's Unix tools (`ls`, `grep` and friends) on your `PATH` when Git for Windows is installed.
-- **Portable.** The app and its settings live in one folder.
+- **Portable, if you like.** The zip download keeps the app and its settings in one folder.
 
 | Alias | Runs |
 |:--|:--|
@@ -62,14 +65,24 @@ The [shell guide](src/claudy/shell/README.md) covers the other aliases, start-up
 
 You need 64-bit Windows 10 version 2004 or newer, or Windows 11. To use the Claude features, install [Claude Code](https://code.claude.com/docs) too.
 
-1. Download the latest `Claudy-x64.zip` from [Releases](https://github.com/raigon-pawa/claudy/releases).
-2. Extract it somewhere you can write to, such as `C:\Tools`. It creates a `Claudy` folder.
-3. Run `WindowsTerminal.exe`. Claudy keeps that file name from Windows Terminal.
+Download one of these from [Releases](https://github.com/raigon-pawa/claudy/releases):
+
+| Download | Good for | Settings are in |
+|:--|:--|:--|
+| `Claudy-Setup-x64.exe` | Most people. Installs for your user account, without administrator rights. | `%LOCALAPPDATA%\Claudy` |
+| `Claudy-x64.zip` | A portable copy. Extract it somewhere you can write to and run `Claudy.exe`. | The `settings` folder next to it |
+
+The installer adds Claudy to the Start menu. You can also let it add:
+
+- The `claudy` command. For example, `claudy -d .` opens the current folder.
+- **Open in Claudy** in the right-click menu of folders. In Windows 11 it's under **Show more options**.
 
 > [!NOTE]
-> The app isn't code-signed, so Windows SmartScreen may warn you the first time. You can also [build it yourself](#build-from-source).
+> Neither download is code-signed, so Windows SmartScreen may warn you the first time. You can also [build it yourself](#build-from-source).
 
-To update, extract the new version over the old one. Your settings are in the `settings` folder, which isn't part of the download. To uninstall, delete the folder. If you turned on Windows notifications, also delete the registry key `HKEY_CURRENT_USER\Software\Classes\AppUserModelId\Claudy.Terminal`.
+**To update,** close Claudy, then run the new installer or extract the new zip over the old folder. Your settings are kept. If your portable copy is version 0.1.0, also delete `WindowsTerminal.exe`, `WindowsTerminalShellExt.dll` and `wtd.exe` from it. The app is now called `Claudy.exe`.
+
+**To uninstall,** use **Settings → Apps** in Windows, or delete the portable folder. The uninstaller leaves your settings in `%LOCALAPPDATA%\Claudy`, so delete that folder too if you don't want them. If you turned on Windows notifications in a portable copy, also delete the registry key `HKEY_CURRENT_USER\Software\Classes\AppUserModelId\Claudy.Terminal`.
 
 ## Keyboard shortcuts
 
@@ -96,6 +109,8 @@ The same options in `settings.json`:
 | `showStatusBar` | `true`, `false` | `true` |
 | `showClaudeSidebar` | `true`, `false` | `false` |
 | `claudeNotifications` | `"none"`, `"taskbar"`, `"toast"` | `"taskbar"` |
+| `claudeRequestTitles` | `true`, `false` | `true` |
+| `showBuddy` | `true`, `false` | `true` |
 
 Everything else follows the [Windows Terminal documentation](https://learn.microsoft.com/windows/terminal/).
 
@@ -109,7 +124,7 @@ cd claudy
 powershell -ExecutionPolicy Bypass -File tools\Build-Claudy.ps1
 ```
 
-The finished app is in `bin\Claudy`. To check that it starts, run `tools\Test-ClaudyLaunch.ps1` the same way.
+The finished app is `bin\Claudy\Claudy.exe`. To check that it starts, run `tools\Test-ClaudyLaunch.ps1` the same way. To make the installer, run `tools\Build-ClaudyInstaller.ps1` with PowerShell 7. It downloads [Inno Setup](https://jrsoftware.org/isinfo.php) into the `packages` folder.
 
 <details>
 <summary><b>Where Claudy's code lives</b></summary>
@@ -118,11 +133,11 @@ The finished app is in `bin\Claudy`. To check that it starts, run `tools\Test-Cl
 
 | Path | Contents |
 |:--|:--|
-| `src/cascadia/TerminalApp/Claude*` | Status bar, sidebar, alerts and Claude actions |
+| `src/cascadia/TerminalApp/Claude*` | Status bar, sidebar, alerts, session detection and Claude actions |
 | `src/terminal/parser/ProgramStatus.cpp`, `src/terminal/adapter/ProgramStatus*` | The status protocol (OSC 7501) |
 | `src/cascadia/TerminalSettingsModel/ClaudeCodeGenerator.cpp` | Finds Claude Code and creates its profile |
 | `src/claudy/shell` | Prompt, aliases and start-up scripts |
-| `tools/*Claudy*` | Build, packaging, launch test and icons |
+| `tools/*Claudy*`, `tools/installer` | Build, packaging, installer, launch test and icons |
 
 </details>
 

@@ -34,6 +34,8 @@
     <ClCompile Include="LanguageProfileNotifier.cpp" />
     <ClCompile Include="TerminalSettingsCache.cpp" />
     <ClCompile Include="ClaudeNotifier.cpp" />
+    <ClCompile Include="ClaudeBuddy.cpp" />
+    <ClCompile Include="ClaudeProcess.cpp" />
     <ClCompile Include="ClaudeSessions.cpp" />
     <ClCompile Include="GitBranch.cpp" />
   </ItemGroup>
@@ -66,6 +68,8 @@
     <ClInclude Include="WindowsPackageManagerFactory.h" />
     <ClInclude Include="TerminalSettingsCache.h" />
     <ClInclude Include="ClaudeNotifier.h" />
+    <ClInclude Include="ClaudeBuddy.h" />
+    <ClInclude Include="ClaudeProcess.h" />
     <ClInclude Include="ClaudeSessions.h" />
     <ClInclude Include="GitBranch.h" />
     <ClInclude Include="LocalPath.h" />

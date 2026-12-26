@@ -194,6 +194,8 @@
       <DependentUpon>ClaudeStatusBar.xaml</DependentUpon>
     </ClInclude>
     <ClInclude Include="ClaudeNotifier.h" />
+    <ClInclude Include="ClaudeBuddy.h" />
+    <ClInclude Include="ClaudeProcess.h" />
     <ClInclude Include="ClaudeSessions.h" />
     <ClInclude Include="GitBranch.h" />
     <ClInclude Include="LocalPath.h" />
@@ -323,6 +325,8 @@
       <SubType>Code</SubType>
     </ClCompile>
     <ClCompile Include="ClaudeNotifier.cpp" />
+    <ClCompile Include="ClaudeBuddy.cpp" />
+    <ClCompile Include="ClaudeProcess.cpp" />
     <ClCompile Include="ClaudeSessions.cpp" />
     <ClCompile Include="GitBranch.cpp" />
   </ItemGroup>

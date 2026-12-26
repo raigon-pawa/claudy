@@ -2582,6 +2582,16 @@
           "description": "When set to true, new windows open with the Claude sidebar visible. The \"toggleClaudeSidebar\" action shows or hides it.",
           "type": "boolean"
         },
+        "showBuddy": {
+          "default": true,
+          "description": "When set to true, there's a small goose in the status bar that reacts to what Claude Code is doing in any of the tabs.",
+          "type": "boolean"
+        },
+        "claudeRequestTitles": {
+          "default": true,
+          "description": "When set to true, Claudy types \"/rename\" into a Claude Code session that has no title. This happens once per session, after a turn has finished, and only if nothing was typed since the last prompt.",
+          "type": "boolean"
+        },
         "claudeNotifications": {
           "default": "taskbar",
           "description": "Controls how Claudy lets you know that Claude Code needs your attention. \"none\" does nothing, \"taskbar\" flashes the taskbar button and \"toast\" shows a Windows notification. For the latter, a copy of Claudy that isn't installed as a package registers its name and icon in the Windows registry, under HKEY_CURRENT_USER\\Software\\Classes\\AppUserModelId\\Claudy.Terminal, when it shows the first notification.",

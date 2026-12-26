@@ -38,6 +38,20 @@
                           Style="{StaticResource ToggleSwitchInExpanderStyle}" />
         </local:SettingContainer>
 
+        <!--  Show Buddy  -->
+        <local:SettingContainer x:Name="ShowBuddy"
+                                x:Uid="Globals_ShowBuddy">
+            <ToggleSwitch IsOn="{x:Bind ViewModel.ShowBuddy, Mode=TwoWay}"
+                          Style="{StaticResource ToggleSwitchInExpanderStyle}" />
+        </local:SettingContainer>
+
+        <!--  Claude Request Titles  -->
+        <local:SettingContainer x:Name="ClaudeRequestTitles"
+                                x:Uid="Globals_ClaudeRequestTitles">
+            <ToggleSwitch IsOn="{x:Bind ViewModel.ClaudeRequestTitles, Mode=TwoWay}"
+                          Style="{StaticResource ToggleSwitchInExpanderStyle}" />
+        </local:SettingContainer>
+
         <!--  Claude Notifications  -->
         <local:SettingContainer x:Name="ClaudeNotifications"
                                 x:Uid="Globals_ClaudeNotifications">

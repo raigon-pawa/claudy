@@ -35,6 +35,8 @@
     "showStatusBar": true,
     "showClaudeSidebar": false,
     "claudeNotifications": "taskbar",
+    "claudeRequestTitles": true,
+    "showBuddy": true,
 
     "profiles":
     [

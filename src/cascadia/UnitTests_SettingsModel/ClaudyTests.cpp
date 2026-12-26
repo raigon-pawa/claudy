@@ -33,6 +33,8 @@ namespace SettingsModelUnitTests
         TEST_METHOD(ShowStatusBarSetting);
         TEST_METHOD(ShowClaudeSidebarSetting);
         TEST_METHOD(ClaudeNotificationsSetting);
+        TEST_METHOD(ClaudeRequestTitlesSetting);
+        TEST_METHOD(ShowBuddySetting);
         TEST_METHOD(DefaultTheme);
         TEST_METHOD(ColorSchemes);
         TEST_METHOD(StaticProfiles);
@@ -209,6 +211,24 @@ namespace SettingsModelUnitTests
             VERIFY_ARE_EQUAL(style, settings->GlobalSettings().ClaudeNotifications());
             VERIFY_ARE_EQUAL(std::string{ name }, settings->ToJson()["claudeNotifications"].asString());
         }
+    }
+
+    void ClaudyTests::ClaudeRequestTitlesSetting()
+    {
+        VERIFY_IS_TRUE(_load("{}")->GlobalSettings().ClaudeRequestTitles());
+
+        const auto settings = _load(R"({ "claudeRequestTitles": false })");
+        VERIFY_IS_FALSE(settings->GlobalSettings().ClaudeRequestTitles());
+        VERIFY_IS_FALSE(settings->ToJson()["claudeRequestTitles"].asBool());
+    }
+
+    void ClaudyTests::ShowBuddySetting()
+    {
+        VERIFY_IS_TRUE(_load("{}")->GlobalSettings().ShowBuddy());
+
+        const auto settings = _load(R"({ "showBuddy": false })");
+        VERIFY_IS_FALSE(settings->GlobalSettings().ShowBuddy());
+        VERIFY_IS_FALSE(settings->ToJson()["showBuddy"].asBool());
     }
 
     void ClaudyTests::DefaultTheme()

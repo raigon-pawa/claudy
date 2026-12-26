@@ -8,7 +8,7 @@
 Param(
     [string]$AppDir,      # default: bin\Claudy
     [string]$Screenshot,  # default: bin\logs\launch.png
-    # Passed to WindowsTerminal.exe. {0} is replaced with the path of the marker file.
+    # Passed to Claudy.exe. {0} is replaced with the path of the marker file.
     [string]$Arguments = 'new-tab cmd.exe /k "echo Claudy smoke test & echo ok>""{0}"""',
     [int]$TimeoutSeconds = 20,
     [int]$SettleSeconds = 2,
@@ -41,7 +41,7 @@ $hashBefore = Get-InstalledHash
 
 $marker = Join-Path ([IO.Path]::GetTempPath()) "claudy-smoke-$PID.txt"
 $failures = @()
-$app = Start-Process -FilePath (Join-Path $AppDir 'WindowsTerminal.exe') -ArgumentList ($Arguments -f $marker) -PassThru
+$app = Start-Process -FilePath (Join-Path $AppDir 'Claudy.exe') -ArgumentList ($Arguments -f $marker) -PassThru
 Try {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     Do {

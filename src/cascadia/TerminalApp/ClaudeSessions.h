@@ -21,6 +21,16 @@ namespace ClaudeSessions
     // Turns untrusted text into a single line of plain text with a limited length.
     std::wstring ToLabel(std::wstring_view text, size_t maxLength = 120);
 
+    // Matches 01234567-89ab-cdef-0123-456789abcdef, without any braces.
+    bool IsPlainGuid(std::wstring_view str) noexcept;
+
+    // Claude Code's own folder, usually .claude in the user's profile. Empty if there's none.
+    std::filesystem::path ConfigFolder();
+
+    // Returns the title of a single session, or its first prompt if it has none. It's empty if there's neither.
+    // This reads a file. Don't call it on the UI thread. It never throws.
+    std::wstring LoadTitle(std::wstring_view workingDirectory, std::wstring_view id) noexcept;
+
     // Returns the most recent sessions, newest first. This reads files. Don't call it on the UI thread.
     // It never throws: If something goes wrong, there'll be fewer sessions, or sessions without a title.
     std::vector<Session> Load(const std::wstring& workingDirectory, const std::stop_token& cancel) noexcept;

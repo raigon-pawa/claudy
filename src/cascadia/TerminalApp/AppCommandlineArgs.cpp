@@ -50,7 +50,7 @@ int AppCommandlineArgs::ParseCommand(const Commandline& command)
         //   - In AppCommandlineArgs::BuildCommands, we'll make sure each
         //     subsequent command in a single commandline starts with a wt.exe.
         //     Our very first argument might not be "wt.exe", it could be `wt`,
-        //     or `wtd.exe`, etc. Regardless, we want to ignore the first arg of
+        //     or `claudy.exe`, etc. Regardless, we want to ignore the first arg of
         //     every Commandline
         // * Not only that, but this particular overload of parse() wants the
         //   args _reversed_ here.

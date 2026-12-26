@@ -5,6 +5,7 @@
 #include "TerminalPaneContent.g.h"
 #include "BellEventArgs.g.h"
 #include "BasicPaneEvents.h"
+#include "ClaudeProcess.h"
 
 namespace winrt::TerminalApp::implementation
 {
@@ -42,7 +43,7 @@ namespace winrt::TerminalApp::implementation
             return _profile;
         }
 
-        winrt::hstring Title() { return _control.Title(); }
+        winrt::hstring Title();
         uint64_t TaskbarState() { return _control.TaskbarState(); }
         uint64_t TaskbarProgress() { return _control.TaskbarProgress(); }
         bool ReadOnly() { return _control.ReadOnly(); }
@@ -56,6 +57,10 @@ namespace winrt::TerminalApp::implementation
         winrt::Microsoft::Terminal::Control::ProgramStatusInfo ProgramStatus() const;
         bool IsProgramStatusActive() const noexcept;
         void AcknowledgeProgramStatus();
+
+        bool IsClaudeUntitled() const;
+        bool UpdateClaudeProcess(const ClaudeProcess::Info& info, std::wstring_view title);
+        bool TryRequestClaudeTitle();
 
         til::typed_event<> ProgramStatusChanged;
         til::typed_event<> ProgramNeedsAttention;
@@ -75,6 +80,16 @@ namespace winrt::TerminalApp::implementation
         bool _programStatusActive{ false };
         // The State of our ProgramStatus() at that time, or since the user has seen it.
         winrt::Microsoft::Terminal::Control::ProgramState _reportedState{ winrt::Microsoft::Terminal::Control::ProgramState::None };
+
+        // What we know about the Claude Code in this terminal. See UpdateClaudeProcess.
+        bool _isClaudeRunning{ false };
+        bool _isClaudeRemote{ false };
+        bool _isClaudeLocal{ false }; // Its process is or was on this computer.
+        std::wstring _claudeSessionId;
+        std::wstring _claudeTitledSessionId; // The one that was already asked for a title.
+        winrt::hstring _claudeTitle;
+        bool _claudeTitleRequested{ false }; // And it isn't done with that yet.
+        std::optional<std::chrono::steady_clock::time_point> _claudeUntitledSince;
 
         winrt::Windows::Media::Playback::MediaPlayer _bellPlayer{ nullptr };
         bool _bellPlayerCreated{ false };

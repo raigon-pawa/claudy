@@ -515,6 +515,17 @@ namespace winrt::Microsoft::Terminal::Control::implementation
     // - <none>
     void ControlCore::SendInput(const std::wstring_view wstr)
     {
+        if (!wstr.empty())
+        {
+            _userInputSent(wstr.back() == L'\r');
+            _writeInput(wstr);
+        }
+    }
+
+    // Method Description:
+    // - Same as SendInput, but for input that says nothing about what's in the program's prompt.
+    void ControlCore::_writeInput(const std::wstring_view wstr)
+    {
         if (wstr.empty())
         {
             return;
@@ -562,6 +573,13 @@ namespace winrt::Microsoft::Terminal::Control::implementation
             _handleControlC();
         }
 
+        // TrySendKeyEvent already took care of the enter key.
+        if (ch != Enter)
+        {
+            _userInputSent(false);
+            _afterBackslash = ch == L'\\';
+        }
+
         TerminalInput::OutputType out;
         {
             const auto lock = _terminal->LockForReading();
@@ -569,7 +587,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         }
         if (out)
         {
-            SendInput(*out);
+            _writeInput(*out);
             return true;
         }
         return false;
@@ -686,6 +704,15 @@ namespace winrt::Microsoft::Terminal::Control::implementation
             return true;
         }
 
+        if (keyDown && ::Microsoft::Terminal::Core::Terminal::IsInputKey(vkey))
+        {
+            const auto isPlain = !modifiers.IsShiftPressed() && !modifiers.IsAltPressed() && !modifiers.IsCtrlPressed();
+            _userInputSent(vkey == VK_RETURN && isPlain);
+            _afterBackslash = vkey == VK_OEM_5 || vkey == VK_OEM_102;
+            // Claude Code puts the prompt aside with this key, and brings it back on its own later on.
+            _promptMayBeStashed = _promptMayBeStashed || (vkey == 'S' && modifiers.IsCtrlPressed());
+        }
+
         TerminalInput::OutputType out;
         {
             const auto lock = _terminal->LockForWriting();
@@ -727,7 +754,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         }
         if (out)
         {
-            SendInput(*out);
+            _writeInput(*out);
             return true;
         }
         return false;
@@ -746,7 +773,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         }
         if (out)
         {
-            SendInput(*out);
+            _writeInput(*out);
             return true;
         }
         return false;
@@ -2259,7 +2286,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
                     // Sending input requires that we're unlocked, because
                     // writing the input pipe may block indefinitely.
                     const auto suspension = _terminal->SuspendLock();
-                    SendInput(buffer);
+                    _writeInput(buffer);
                 }
             }
         }

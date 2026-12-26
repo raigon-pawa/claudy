@@ -3417,6 +3417,16 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         _core.AcknowledgeProgramStatus();
     }
 
+    bool TermControl::IsPromptEmpty() const
+    {
+        return _core.IsPromptEmpty();
+    }
+
+    bool TermControl::TrySubmitCommand(const winrt::hstring& command)
+    {
+        return _core.TrySubmitCommand(command);
+    }
+
     void TermControl::BellLightOn()
     {
         // Initialize the animation if it does not exist

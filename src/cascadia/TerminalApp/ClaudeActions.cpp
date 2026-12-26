@@ -7,9 +7,12 @@
 #include "../../types/inc/ColorFix.hpp"
 #include "../../types/inc/utils.hpp"
 #include "ClaudeNotifier.h"
+#include "ClaudeProcess.h"
+#include "ClaudeSessions.h"
 #include "ClaudeStatusBar.h"
 #include "GitBranch.h"
 #include "LocalPath.h"
+#include "TerminalPaneContent.h"
 
 using namespace winrt::Microsoft::Terminal::Control;
 using namespace winrt::Microsoft::Terminal::Settings::Model;
@@ -334,6 +337,27 @@ namespace winrt::TerminalApp::implementation
                 }
             });
 
+        _updateClaudeProcessesThrottled = std::make_shared<ThrottledFunc<>>(
+            winrt::Windows::System::DispatcherQueue::GetForCurrentThread(),
+            til::throttled_func_options{
+                .delay = std::chrono::milliseconds{ 500 },
+                .trailing = true,
+            },
+            [weakThis]() {
+                if (const auto page{ weakThis.get() })
+                {
+                    page->_updateClaudeProcesses();
+                }
+            });
+        // Not everything that we're interested in comes with an event.
+        _claudeProcessTimer.Interval(std::chrono::seconds{ 2 });
+        _claudeProcessTimer.Tick([weakThis](auto&&, auto&&) {
+            if (const auto page{ weakThis.get() })
+            {
+                page->_updateClaudeProcessesThrottled->Run();
+            }
+        });
+
         _tabs.VectorChanged([weakThis](auto&&, auto&&) {
             if (const auto page{ weakThis.get() })
             {
@@ -416,6 +440,7 @@ namespace winrt::TerminalApp::implementation
             _claudeDirectoryTimer.Stop();
         }
 
+        _updateClaudeProcessTimer();
         _queueClaudeUiUpdate();
     }
 
@@ -449,11 +474,25 @@ namespace winrt::TerminalApp::implementation
         statusBar.UpdateColors(TitlebarBrush(), theme);
     }
 
+    // The buddy in the status bar reacts to the state that matters the most, no matter which tab it's from.
+    static ProgramState _moreImportant(const ProgramState a, const ProgramState b) noexcept
+    {
+        for (const auto state : { ProgramState::Blocked, ProgramState::Error, ProgramState::Working, ProgramState::Done, ProgramState::Idle })
+        {
+            if (a == state || b == state)
+            {
+                return state;
+            }
+        }
+        return ProgramState::None;
+    }
+
     void TerminalPage::_queueClaudeUiUpdate()
     {
         if (_updateClaudeUiThrottled)
         {
             _updateClaudeUiThrottled->Run();
+            _updateClaudeProcessesThrottled->Run();
         }
     }
 
@@ -465,9 +504,11 @@ namespace winrt::TerminalApp::implementation
         {
             uint32_t working = 0;
             uint32_t waiting = 0;
+            auto mood = ProgramState::None;
             for (const auto& tab : _tabs)
             {
                 const auto state = tab.ClaudeStatus().State;
+                mood = _moreImportant(mood, state);
                 working += state == ProgramState::Working;
                 waiting += state == ProgramState::Blocked;
             }
@@ -490,6 +531,7 @@ namespace winrt::TerminalApp::implementation
                 }
             }
             _claudeStatusBar.UpdateStatus(status);
+            _claudeStatusBar.UpdateBuddy(_settings.GlobalSettings().ShowBuddy(), mood);
         }
 
         if (_isClaudeSidebarVisible())
@@ -559,6 +601,117 @@ namespace winrt::TerminalApp::implementation
             {
                 page->_updateClaudeBranch();
             }
+        }
+    }
+
+    // Method Description:
+    // - Looks for Claude Code in all of our terminals, to show the right icons and titles.
+    safe_void_coroutine TerminalPage::_updateClaudeProcesses()
+    {
+        struct Terminal
+        {
+            winrt::weak_ref<Tab> tab;
+            winrt::weak_ref<TerminalPaneContent> content;
+            bool wantsTitle = false;
+            std::wstring title;
+        };
+
+        if (_claudeProcessesPending)
+        {
+            co_return;
+        }
+
+        std::vector<Terminal> terminals;
+        std::vector<DWORD> processIds;
+        for (const auto& projectedTab : _tabs)
+        {
+            const auto tab = _GetTabImpl(projectedTab);
+            const auto rootPane = tab ? tab->GetRootPane() : nullptr;
+            if (!rootPane)
+            {
+                continue;
+            }
+            rootPane->WalkTree([&](const auto& pane) {
+                if (const auto projected = pane->GetContent().try_as<TerminalApp::TerminalPaneContent>())
+                {
+                    const auto content = winrt::get_self<TerminalPaneContent>(projected);
+                    const auto conpty = projected.GetTermControl().Connection().try_as<winrt::Microsoft::Terminal::TerminalConnection::ConptyConnection>();
+                    const auto process = conpty ? reinterpret_cast<HANDLE>(conpty.RootProcessHandle()) : nullptr;
+                    terminals.push_back({ tab->get_weak(), content->get_weak(), content->IsClaudeUntitled(), {} });
+                    processIds.push_back(process ? GetProcessId(process) : 0);
+                }
+            });
+        }
+        if (terminals.empty())
+        {
+            co_return;
+        }
+        _claudeProcessesPending = true;
+
+        const auto weakThis = get_weak();
+        const auto dispatcher = Dispatcher();
+
+        co_await winrt::resume_background();
+        const auto processes = ClaudeProcess::Find(processIds);
+        for (size_t i = 0; i < processes.size(); ++i)
+        {
+            if (terminals[i].wantsTitle && !processes[i].sessionId.empty())
+            {
+                terminals[i].title = ClaudeSessions::LoadTitle(processes[i].workingDirectory, processes[i].sessionId);
+            }
+        }
+        co_await wil::resume_foreground(dispatcher);
+
+        const auto page{ weakThis.get() };
+        if (!page)
+        {
+            co_return;
+        }
+        page->_claudeProcessesPending = false;
+
+        const auto requestTitles = page->_settings.GlobalSettings().ClaudeRequestTitles();
+        auto titlePending = false;
+        for (size_t i = 0; i < processes.size(); ++i)
+        {
+            const auto tab = terminals[i].tab.get();
+            const auto content = terminals[i].content.get();
+            // The tab or the terminal may have been moved to another window in the meantime, or closed.
+            if (!tab || !content || !page->_GetTabIndex(*tab))
+            {
+                continue;
+            }
+            if (content->UpdateClaudeProcess(processes[i], terminals[i].title))
+            {
+                page->_UpdateTabIcon(*tab);
+            }
+            if (!terminals[i].wantsTitle && content->IsClaudeUntitled())
+            {
+                // We only know this now. Have another look for something that can be shown instead.
+                page->_updateClaudeProcessesThrottled->Run();
+            }
+            titlePending |= requestTitles && content->TryRequestClaudeTitle();
+        }
+
+        if (std::exchange(page->_claudeTitlePending, titlePending) != titlePending)
+        {
+            page->_updateClaudeProcessTimer();
+        }
+    }
+
+    // Method Description:
+    // - Nobody sees the icons if the window isn't active, or at least not for long. But a title that's about to be requested can't wait.
+    void TerminalPage::_updateClaudeProcessTimer()
+    {
+        if (_activated || _claudeTitlePending)
+        {
+            if (!_claudeProcessTimer.IsEnabled())
+            {
+                _claudeProcessTimer.Start();
+            }
+        }
+        else
+        {
+            _claudeProcessTimer.Stop();
         }
     }
 

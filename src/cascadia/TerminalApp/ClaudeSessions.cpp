@@ -43,8 +43,7 @@ static constexpr bool _isHexDigit(const wchar_t ch) noexcept
     return (ch >= L'0' && ch <= L'9') || (ch >= L'A' && ch <= L'F') || (ch >= L'a' && ch <= L'f');
 }
 
-// Matches 01234567-89ab-cdef-0123-456789abcdef, without any braces.
-static constexpr bool _isPlainGuid(const std::wstring_view str) noexcept
+bool ClaudeSessions::IsPlainGuid(const std::wstring_view str) noexcept
 {
     if (str.size() != 36)
     {
@@ -99,17 +98,17 @@ std::wstring ClaudeSessions::ToLabel(const std::wstring_view text, const size_t 
     return label;
 }
 
-static std::filesystem::path _projectsFolder()
+std::filesystem::path ClaudeSessions::ConfigFolder()
 {
     // Just like Claude Code does it.
     if (const auto configDir = wil::TryGetEnvironmentVariableW<std::wstring>(L"CLAUDE_CONFIG_DIR"); !configDir.empty())
     {
         const std::filesystem::path path{ configDir };
-        return path.is_absolute() ? path / L"projects" : std::filesystem::path{};
+        return path.is_absolute() ? path : std::filesystem::path{};
     }
     if (const auto userProfile = wil::TryGetEnvironmentVariableW<std::wstring>(L"USERPROFILE"); !userProfile.empty())
     {
-        return std::filesystem::path{ userProfile } / L".claude" / L"projects";
+        return std::filesystem::path{ userProfile } / L".claude";
     }
     return {};
 }
@@ -124,11 +123,12 @@ static std::filesystem::path _projectFolder(std::wstring_view workingDirectory)
         workingDirectory.remove_suffix(1);
     }
 
-    const auto projects = _projectsFolder();
-    if (projects.empty() || workingDirectory.empty())
+    const auto config = ClaudeSessions::ConfigFolder();
+    if (config.empty() || workingDirectory.empty())
     {
         return {};
     }
+    const auto projects = config / L"projects";
 
     std::wstring name;
     for (const auto ch : workingDirectory.substr(0, MaxProjectNameLength + 1))
@@ -352,7 +352,7 @@ static std::vector<ClaudeSessions::Session> _findSessions(const std::filesystem:
         if (!isDirectory && !isEmpty && name.ends_with(extension))
         {
             const auto id = name.substr(0, name.size() - extension.size());
-            if (_isPlainGuid(id))
+            if (ClaudeSessions::IsPlainGuid(id))
             {
                 sessions.push_back({ .id = std::wstring{ id }, .lastWriteTime = data.ftLastWriteTime });
             }
@@ -365,6 +365,22 @@ static std::vector<ClaudeSessions::Session> _findSessions(const std::filesystem:
     });
     sessions.resize(count);
     return sessions;
+}
+
+std::wstring ClaudeSessions::LoadTitle(const std::wstring_view workingDirectory, const std::wstring_view id) noexcept
+{
+    try
+    {
+        const auto folder = _projectFolder(workingDirectory);
+        if (!folder.empty() && IsPlainGuid(id))
+        {
+            return _readTitle(folder / (std::wstring{ id } + L".jsonl"));
+        }
+    }
+    catch (...)
+    {
+    }
+    return {};
 }
 
 std::vector<ClaudeSessions::Session> ClaudeSessions::Load(const std::wstring& workingDirectory, const std::stop_token& cancel) noexcept

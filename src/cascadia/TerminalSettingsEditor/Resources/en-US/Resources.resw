@@ -677,6 +677,22 @@
     <value>When enabled, a status bar is shown at the bottom of the window. You can show or hide it at any time with the "Toggle the status bar" action.</value>
     <comment>Presented near "Globals_ShowStatusBar.Header". The quoted text is the name of an action in the command palette.</comment>
   </data>
+  <data name="Globals_ShowBuddy.Header" xml:space="preserve">
+    <value>Show the goose in the status bar</value>
+    <comment>Header for a control to toggle whether there is a small cartoon goose in the status bar.</comment>
+  </data>
+  <data name="Globals_ShowBuddy.HelpText" xml:space="preserve">
+    <value>It walks while Claude is working, honks when Claude is waiting for you and sleeps when there is nothing to do. Click it to go to the tab it reacts to. It is separate from the pet that you get with the /buddy command.</value>
+    <comment>{Locked="Claude","/buddy"}Presented near "Globals_ShowBuddy.Header".</comment>
+  </data>
+  <data name="Globals_ClaudeRequestTitles.Header" xml:space="preserve">
+    <value>Ask Claude Code to name untitled sessions</value>
+    <comment>{Locked="Claude Code"}Header for a control to toggle whether sessions without a title get one automatically.</comment>
+  </data>
+  <data name="Globals_ClaudeRequestTitles.HelpText" xml:space="preserve">
+    <value>Sessions that were started with Remote Control do not get a title on their own. When enabled, Claudy types /rename into such a session once, after Claude has finished a turn, and only if you have not started to write something. Until then, the tab shows your first prompt.</value>
+    <comment>{Locked="Claudy","Claude","/rename"}Presented near "Globals_ClaudeRequestTitles.Header".</comment>
+  </data>
   <data name="Globals_ClaudeNotifications.Header" xml:space="preserve">
     <value>When Claude Code needs your attention</value>
     <comment>{Locked="Claude Code"}Header for a list of choices, which are the "Globals_ClaudeNotifications_" strings.</comment>
