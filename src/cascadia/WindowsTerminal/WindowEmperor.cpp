@@ -1132,6 +1132,12 @@ void WindowEmperor::_finalizeSessionPersistence() const
 
     const auto state = ApplicationState::SharedInstance();
 
+    // These are the windows that weren't closed on their own. The rest was already saved.
+    for (const auto& w : _windows)
+    {
+        w->Logic().SaveTabGroupOnExit();
+    }
+    // This also writes the tab groups to the disk.
     _persistState(state);
 
     const auto firstWindowPreference = _app.Logic().Settings().GlobalSettings().FirstWindowPreference();

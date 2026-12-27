@@ -5,6 +5,7 @@
 
 #include "../TerminalSettingsModel/ActionAndArgs.h"
 #include "../TerminalSettingsModel/ActionMap.h"
+#include "../TerminalSettingsModel/ApplicationState.h"
 #include "../TerminalSettingsModel/CascadiaSettings.h"
 #include "../TerminalSettingsModel/ClaudeCodeGenerator.h"
 #include "../TerminalSettingsModel/DynamicProfileUtils.h"
@@ -34,6 +35,9 @@ namespace SettingsModelUnitTests
         TEST_METHOD(ShowClaudeSidebarSetting);
         TEST_METHOD(ClaudeNotificationsSetting);
         TEST_METHOD(ClaudeRequestTitlesSetting);
+        TEST_METHOD(RememberClosedTabsSetting);
+        TEST_METHOD(SavedTabGroups);
+        TEST_METHOD(SavedTabGroupJson);
         TEST_METHOD(ShowBuddySetting);
         TEST_METHOD(DefaultTheme);
         TEST_METHOD(ColorSchemes);
@@ -101,6 +105,8 @@ namespace SettingsModelUnitTests
             std::pair{ std::string_view{ "nextClaudeTab" }, ShortcutAction::NextClaudeTab },
             std::pair{ std::string_view{ "splitClaude" }, ShortcutAction::SplitClaude },
             std::pair{ std::string_view{ "newClaudeTab" }, ShortcutAction::NewClaudeTab },
+            std::pair{ std::string_view{ "saveTabGroup" }, ShortcutAction::SaveTabGroup },
+            std::pair{ std::string_view{ "reopenTabGroup" }, ShortcutAction::ReopenTabGroup },
         };
 
         for (const auto& [name, action] : testCases)
@@ -132,7 +138,7 @@ namespace SettingsModelUnitTests
 
         Log::Comment(L"This is where the command palette gets its entries from");
         const auto commands = actionMap.NameMap();
-        for (const auto key : { 'B', 'S' })
+        for (const auto key : { 'B', 'S', 'O' })
         {
             const auto command = actionMap.GetActionByKeyChord({ ctrlShift, static_cast<int32_t>(key), 0 });
             VERIFY_IS_NOT_NULL(command);
@@ -220,6 +226,105 @@ namespace SettingsModelUnitTests
         const auto settings = _load(R"({ "claudeRequestTitles": false })");
         VERIFY_IS_FALSE(settings->GlobalSettings().ClaudeRequestTitles());
         VERIFY_IS_FALSE(settings->ToJson()["claudeRequestTitles"].asBool());
+    }
+
+    void ClaudyTests::RememberClosedTabsSetting()
+    {
+        VERIFY_IS_TRUE(_load("{}")->GlobalSettings().RememberClosedTabs());
+
+        const auto settings = _load(R"({ "rememberClosedTabs": false })");
+        VERIFY_IS_FALSE(settings->GlobalSettings().RememberClosedTabs());
+        VERIFY_IS_FALSE(settings->ToJson()["rememberClosedTabs"].asBool());
+    }
+
+    static WindowLayout _tabGroup(const winrt::hstring& id, const winrt::hstring& name = {})
+    {
+        ActionAndArgs action;
+        action.Action(ShortcutAction::NewTab);
+        action.Args(NewTabArgs{ NewTerminalArgs{} });
+
+        WindowLayout group;
+        group.TabLayout(winrt::single_threaded_vector<ActionAndArgs>({ action }));
+        group.Id(id);
+        group.Name(name);
+        return group;
+    }
+
+    void ClaudyTests::SavedTabGroups()
+    {
+        const auto folder = std::filesystem::temp_directory_path() / fmt::format(FMT_COMPILE(L"claudy-tests-{}"), GetCurrentProcessId());
+        std::filesystem::create_directories(folder);
+        const auto cleanup = wil::scope_exit([&]() {
+            std::error_code ec;
+            std::filesystem::remove(folder / L"state.json", ec);
+            std::filesystem::remove(folder / L"elevated-state.json", ec);
+            std::filesystem::remove(folder, ec);
+        });
+
+        {
+            const auto state = winrt::make_self<implementation::ApplicationState>(folder);
+            VERIFY_IS_NULL(state->SavedTabGroups());
+            state->RemoveTabGroup(L"nothing");
+
+            Log::Comment(L"One without an ID couldn't be opened or deleted");
+            state->SaveTabGroup(_tabGroup({}));
+            VERIFY_IS_NULL(state->SavedTabGroups());
+
+            state->SaveTabGroup(_tabGroup(L"named", L"Work"));
+            for (auto i = 0; i < 12; ++i)
+            {
+                state->SaveTabGroup(_tabGroup(winrt::to_hstring(i)));
+            }
+
+            Log::Comment(L"The newest 10, and the one with a name");
+            VERIFY_ARE_EQUAL(11u, state->SavedTabGroups().Size());
+            VERIFY_ARE_EQUAL(L"11", state->SavedTabGroups().GetAt(0).Id());
+            VERIFY_ARE_EQUAL(L"2", state->SavedTabGroups().GetAt(9).Id());
+            VERIFY_ARE_EQUAL(L"named", state->SavedTabGroups().GetAt(10).Id());
+
+            Log::Comment(L"Saving it again moves it to the top");
+            state->SaveTabGroup(_tabGroup(L"5"));
+            VERIFY_ARE_EQUAL(11u, state->SavedTabGroups().Size());
+            VERIFY_ARE_EQUAL(L"5", state->SavedTabGroups().GetAt(0).Id());
+
+            state->RemoveTabGroup(L"5");
+            VERIFY_ARE_EQUAL(10u, state->SavedTabGroups().Size());
+            VERIFY_ARE_EQUAL(L"11", state->SavedTabGroups().GetAt(0).Id());
+        }
+
+        Log::Comment(L"And all of it is still there after a restart");
+        const auto state = winrt::make_self<implementation::ApplicationState>(folder);
+        VERIFY_IS_NOT_NULL(state->SavedTabGroups());
+        VERIFY_ARE_EQUAL(10u, state->SavedTabGroups().Size());
+        VERIFY_ARE_EQUAL(L"Work", state->SavedTabGroups().GetAt(9).Name());
+    }
+
+    void ClaudyTests::SavedTabGroupJson()
+    {
+        const auto group = _tabGroup(L"{01234567-89ab-cdef-0123-456789abcdef}", L"Work");
+        group.Title(L"Fix the tests, Shell");
+        group.SavedAt(1798329600);
+
+        const auto args = group.TabLayout().GetAt(0).Args().as<NewTabArgs>().ContentArgs().as<NewTerminalArgs>();
+        args.Commandline(L"--resume 01234567-89ab-cdef-0123-456789abcdef");
+        args.AppendCommandLine(true);
+        args.ClaudeSessionId(L"fedcba98-7654-3210-fedc-ba9876543210");
+
+        const auto copy = WindowLayout::FromJson(WindowLayout::ToJson(group));
+        VERIFY_ARE_EQUAL(group.Id(), copy.Id());
+        VERIFY_ARE_EQUAL(group.Name(), copy.Name());
+        VERIFY_ARE_EQUAL(group.Title(), copy.Title());
+        VERIFY_ARE_EQUAL(group.SavedAt(), copy.SavedAt());
+
+        VERIFY_ARE_EQUAL(1u, copy.TabLayout().Size());
+        const auto copiedArgs = copy.TabLayout().GetAt(0).Args().as<NewTabArgs>().ContentArgs().as<NewTerminalArgs>();
+        VERIFY_ARE_EQUAL(args.Commandline(), copiedArgs.Commandline());
+        VERIFY_IS_TRUE(copiedArgs.AppendCommandLine());
+        VERIFY_ARE_EQUAL(args.ClaudeSessionId(), copiedArgs.ClaudeSessionId());
+        VERIFY_ARE_EQUAL(args.ClaudeSessionId(), copiedArgs.Copy().as<NewTerminalArgs>().ClaudeSessionId());
+
+        Log::Comment(L"A window that isn't part of a group looks like it does in Windows Terminal");
+        VERIFY_IS_TRUE(std::wstring_view{ WindowLayout::ToJson(_tabGroup({})) }.find(L"savedAt") == std::wstring_view::npos);
     }
 
     void ClaudyTests::ShowBuddySetting()

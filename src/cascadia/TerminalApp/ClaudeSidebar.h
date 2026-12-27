@@ -6,6 +6,7 @@
 #include "ClaudeSidebar.g.h"
 #include "ClaudeSidebarTab.g.h"
 #include "ClaudeSidebarSession.g.h"
+#include "ClaudeSidebarTabGroup.g.h"
 #include "ClaudeSessions.h"
 
 namespace winrt::TerminalApp::implementation
@@ -55,12 +56,27 @@ namespace winrt::TerminalApp::implementation
         til::property<winrt::hstring> AccessibleName;
     };
 
+    struct ClaudeSidebarTabGroup : ClaudeSidebarTabGroupT<ClaudeSidebarTabGroup>
+    {
+        ClaudeSidebarTabGroup(const winrt::Microsoft::Terminal::Settings::Model::WindowLayout& group, bool isOpen);
+
+        winrt::hstring ToString() const { return AccessibleName(); }
+
+        til::property<winrt::hstring> Id;
+        til::property<winrt::hstring> Title;
+        til::property<winrt::hstring> Details;
+        til::property<winrt::hstring> AccessibleName;
+        til::property<bool> HasName;
+        bool HasNoName() const noexcept { return !HasName(); }
+    };
+
     struct ClaudeSidebar : ClaudeSidebarT<ClaudeSidebar>
     {
         ClaudeSidebar();
 
         void UpdateTabs(const winrt::Windows::Foundation::Collections::IVectorView<winrt::TerminalApp::Tab>& tabs, const winrt::TerminalApp::Tab& active);
         void UpdateDirectory(const winrt::hstring& workingDirectory);
+        void UpdateTabGroups(const winrt::Windows::Foundation::Collections::IVectorView<winrt::Microsoft::Terminal::Settings::Model::WindowLayout>& groups, const winrt::Windows::Foundation::Collections::IVectorView<winrt::hstring>& openIds);
         void FocusFirst();
 
         til::typed_event<winrt::Windows::Foundation::IInspectable, winrt::TerminalApp::Tab> TabRequested;
@@ -68,6 +84,10 @@ namespace winrt::TerminalApp::implementation
         til::typed_event<> ContinueRequested;
         til::typed_event<> ResumePickerRequested;
         til::typed_event<winrt::Windows::Foundation::IInspectable, winrt::hstring> ResumeRequested;
+        til::typed_event<winrt::Windows::Foundation::IInspectable, winrt::hstring> TabGroupRequested;
+        til::typed_event<> SaveTabGroupRequested;
+        til::typed_event<winrt::Windows::Foundation::IInspectable, winrt::hstring> RenameTabGroupRequested;
+        til::typed_event<winrt::Windows::Foundation::IInspectable, winrt::hstring> DeleteTabGroupRequested;
         til::typed_event<> CloseRequested;
 
     private:
@@ -82,6 +102,10 @@ namespace winrt::TerminalApp::implementation
         void _tabClick(const winrt::Windows::Foundation::IInspectable& sender, const winrt::Windows::UI::Xaml::Controls::ItemClickEventArgs& args);
         void _sessionClick(const winrt::Windows::Foundation::IInspectable& sender, const winrt::Windows::UI::Xaml::Controls::ItemClickEventArgs& args);
 
+        void _tabGroupClick(const winrt::Windows::Foundation::IInspectable& sender, const winrt::Windows::UI::Xaml::Controls::ItemClickEventArgs& args);
+        void _tabGroupContextRequested(const winrt::Windows::UI::Xaml::UIElement& sender, const winrt::Windows::UI::Xaml::Input::ContextRequestedEventArgs& args);
+        void _saveTabGroupClick(const winrt::Windows::Foundation::IInspectable& sender, const winrt::Windows::UI::Xaml::RoutedEventArgs& args);
+
         safe_void_coroutine _loadSessions();
         void _cancelLoading();
         void _showDirectory();
@@ -89,6 +113,7 @@ namespace winrt::TerminalApp::implementation
 
         winrt::Windows::Foundation::Collections::IObservableVector<winrt::TerminalApp::ClaudeSidebarTab> _tabs{ nullptr };
         winrt::Windows::Foundation::Collections::IObservableVector<winrt::TerminalApp::ClaudeSidebarSession> _sessions{ nullptr };
+        winrt::Windows::Foundation::Collections::IObservableVector<winrt::TerminalApp::ClaudeSidebarTabGroup> _tabGroups{ nullptr };
         winrt::hstring _directory;
 
         std::stop_source _loadCancellation;

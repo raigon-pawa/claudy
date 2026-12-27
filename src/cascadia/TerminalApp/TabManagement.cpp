@@ -423,6 +423,13 @@ namespace winrt::TerminalApp::implementation
         auto actions = t->BuildStartupActions(BuildStartupKind::None);
         _AddPreviouslyClosedPaneOrTab(std::move(actions));
 
+        // This is going to close the window as well. If the tabs were closed one after another,
+        // then a group with a name keeps all of them. You'd close the window if you want to have fewer.
+        if (_tabs.Size() == 1 && _tabGroupName.empty())
+        {
+            _saveTabGroup(true);
+        }
+
         tab.Close();
     }
 
@@ -471,6 +478,12 @@ namespace winrt::TerminalApp::implementation
         // To close the window here, we need to close the hosting window.
         if (_tabs.Size() == 0)
         {
+            if (!_tabGroupClosed)
+            {
+                // The tab was moved to another window, or its shell has exited.
+                _forgetTabGroup();
+            }
+
             // If we are supposed to save state, make sure we clear it out
             // if the user manually closed all tabs.
             // Do this only if we are the last window; the monarch will notice

@@ -28,12 +28,24 @@ namespace TerminalApp
         String AccessibleName { get; };
     }
 
+    // The tabs of a window that can be opened again.
+    [default_interface] runtimeclass ClaudeSidebarTabGroup : Windows.Foundation.IStringable
+    {
+        String Id { get; };
+        String Title { get; };
+        String Details { get; };
+        String AccessibleName { get; };
+        Boolean HasName { get; };
+        Boolean HasNoName { get; };
+    }
+
     [default_interface] runtimeclass ClaudeSidebar : Windows.UI.Xaml.Controls.UserControl
     {
         ClaudeSidebar();
 
         void UpdateTabs(Windows.Foundation.Collections.IVectorView<TerminalApp.Tab> tabs, TerminalApp.Tab active);
         void UpdateDirectory(String workingDirectory);
+        void UpdateTabGroups(Windows.Foundation.Collections.IVectorView<Microsoft.Terminal.Settings.Model.WindowLayout> groups, Windows.Foundation.Collections.IVectorView<String> openIds);
         void FocusFirst();
 
         event Windows.Foundation.TypedEventHandler<Object, TerminalApp.Tab> TabRequested;
@@ -41,6 +53,10 @@ namespace TerminalApp
         event Windows.Foundation.TypedEventHandler<Object, Object> ContinueRequested;
         event Windows.Foundation.TypedEventHandler<Object, Object> ResumePickerRequested;
         event Windows.Foundation.TypedEventHandler<Object, String> ResumeRequested;
+        event Windows.Foundation.TypedEventHandler<Object, String> TabGroupRequested;
+        event Windows.Foundation.TypedEventHandler<Object, Object> SaveTabGroupRequested;
+        event Windows.Foundation.TypedEventHandler<Object, String> RenameTabGroupRequested;
+        event Windows.Foundation.TypedEventHandler<Object, String> DeleteTabGroupRequested;
         event Windows.Foundation.TypedEventHandler<Object, Object> CloseRequested;
     }
 }

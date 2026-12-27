@@ -109,6 +109,27 @@
                        x:Load="False"
                        DefaultButton="Primary" />
 
+        <!--  The title is set in ClaudeTabGroups.cpp.  -->
+        <ContentDialog x:Name="TabGroupDialog"
+                       x:Uid="TabGroupDialog"
+                       Grid.Row="2"
+                       x:Load="False"
+                       DefaultButton="Primary">
+            <StackPanel>
+                <TextBox x:Name="TabGroupName"
+                         x:Uid="TabGroupName"
+                         MaxLength="100">
+                    <TextBox.ContextFlyout>
+                        <mtu:TextMenuFlyout />
+                    </TextBox.ContextFlyout>
+                </TextBox>
+                <TextBlock x:Name="TabGroupDescription"
+                           x:Uid="TabGroupDescription"
+                           Margin="0,12,0,0"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </ContentDialog>
+
         <ContentDialog x:Name="CloseReadOnlyDialog"
                        x:Uid="CloseReadOnlyDialog"
                        Grid.Row="2"

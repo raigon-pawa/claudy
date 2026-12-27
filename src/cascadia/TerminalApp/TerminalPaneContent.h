@@ -62,6 +62,11 @@ namespace winrt::TerminalApp::implementation
         bool UpdateClaudeProcess(const ClaudeProcess::Info& info, std::wstring_view title);
         bool TryRequestClaudeTitle();
 
+        void SetClaudeProcess(const ClaudeProcess::Info& info);
+        bool HasResumableClaude() const noexcept;
+        void ResumeClaudeSession(const winrt::hstring& sessionId);
+        bool IsUntouched() const;
+
         til::typed_event<> ProgramStatusChanged;
         til::typed_event<> ProgramNeedsAttention;
         til::typed_event<TerminalApp::TerminalPaneContent, winrt::Windows::Foundation::IInspectable> RestartTerminalRequested;
@@ -86,6 +91,10 @@ namespace winrt::TerminalApp::implementation
         bool _isClaudeRemote{ false };
         bool _isClaudeLocal{ false }; // Its process is or was on this computer.
         std::wstring _claudeSessionId;
+        ClaudeProcess::Info _claudeProcess;
+        std::wstring _claudeSessionToResume; // Until we've seen that session.
+        bool _claudeResumePending{ false }; // The shell doesn't know yet.
+        bool _hasUserInput{ false };
         std::wstring _claudeTitledSessionId; // The one that was already asked for a title.
         winrt::hstring _claudeTitle;
         bool _claudeTitleRequested{ false }; // And it isn't done with that yet.
@@ -108,9 +117,14 @@ namespace winrt::TerminalApp::implementation
             winrt::Microsoft::Terminal::Control::TermControl::ReadOnlyChanged_revoker _ReadOnlyChanged;
             winrt::Microsoft::Terminal::Control::TermControl::FocusFollowMouseRequested_revoker _FocusFollowMouseRequested;
 
+            winrt::Microsoft::Terminal::Control::TermControl::CharSent_revoker _CharSent;
+            winrt::Microsoft::Terminal::Control::TermControl::KeySent_revoker _KeySent;
+            winrt::Microsoft::Terminal::Control::TermControl::StringSent_revoker _StringSent;
+
         } _controlEvents;
         void _setupControlEvents();
         void _removeControlEvents();
+        void _addClaudeSession(const winrt::Microsoft::Terminal::Settings::Model::NewTerminalArgs& args) const;
 
         safe_void_coroutine _playBellSound(winrt::Windows::Foundation::Uri uri);
 

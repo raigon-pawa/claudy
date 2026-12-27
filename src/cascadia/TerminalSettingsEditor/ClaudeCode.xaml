@@ -52,6 +52,13 @@
                           Style="{StaticResource ToggleSwitchInExpanderStyle}" />
         </local:SettingContainer>
 
+        <!--  Remember Closed Tabs  -->
+        <local:SettingContainer x:Name="RememberClosedTabs"
+                                x:Uid="Globals_RememberClosedTabs">
+            <ToggleSwitch IsOn="{x:Bind ViewModel.RememberClosedTabs, Mode=TwoWay}"
+                          Style="{StaticResource ToggleSwitchInExpanderStyle}" />
+        </local:SettingContainer>
+
         <!--  Claude Notifications  -->
         <local:SettingContainer x:Name="ClaudeNotifications"
                                 x:Uid="Globals_ClaudeNotifications">

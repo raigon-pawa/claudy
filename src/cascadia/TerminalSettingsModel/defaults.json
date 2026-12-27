@@ -37,6 +37,7 @@
     "claudeNotifications": "taskbar",
     "claudeRequestTitles": true,
     "showBuddy": true,
+    "rememberClosedTabs": true,
 
     "profiles":
     [
@@ -657,6 +658,8 @@
         { "command": "nextClaudeTab", "id": "Claudy.NextClaudeTab" },
         { "command": "toggleClaudeSidebar", "id": "Claudy.ToggleClaudeSidebar" },
         { "command": "toggleStatusBar", "id": "Claudy.ToggleStatusBar" },
+        { "command": "saveTabGroup", "id": "Claudy.SaveTabGroup" },
+        { "command": "reopenTabGroup", "id": "Claudy.ReopenTabGroup" },
         {
             "command": {
                 "action": "multipleActions",
@@ -870,6 +873,7 @@
         { "keys": "ctrl+shift+j", "id": "Claudy.NextClaudeTab" },
         { "keys": "ctrl+shift+b", "id": "Claudy.ToggleClaudeSidebar" },
         { "keys": "ctrl+shift+s", "id": "Claudy.ToggleStatusBar" },
+        { "keys": "ctrl+shift+o", "id": "Claudy.ReopenTabGroup" },
 
         // Tab Management
         // "command": "closeTab" is unbound by default.

@@ -71,6 +71,7 @@ namespace Microsoft.Terminal.Settings.Model
         INHERITABLE_SETTING(ClaudeNotificationStyle, ClaudeNotifications);
         INHERITABLE_SETTING(Boolean, ClaudeRequestTitles);
         INHERITABLE_SETTING(Boolean, ShowBuddy);
+        INHERITABLE_SETTING(Boolean, RememberClosedTabs);
         INHERITABLE_SETTING(NewTabPosition, NewTabPosition);
         INHERITABLE_SETTING(Boolean, ShowTitleInTitlebar);
         INHERITABLE_SETTING(Boolean, ConfirmCloseAllTabs);

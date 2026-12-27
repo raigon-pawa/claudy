@@ -961,6 +961,17 @@ namespace winrt::TerminalApp::implementation
         }
 
         // add menu separator
+        newTabFlyout.Items().Append(WUX::Controls::MenuFlyoutSeparator{});
+
+        const auto tabGroupsMenu = _createTabGroupsMenu();
+        newTabFlyout.Items().Append(tabGroupsMenu);
+        newTabFlyout.Opening([weakThis{ get_weak() }, tabGroupsMenu](auto&&, auto&&) {
+            if (const auto page{ weakThis.get() })
+            {
+                page->_fillTabGroupsMenu(tabGroupsMenu);
+            }
+        });
+
         auto separatorItem = WUX::Controls::MenuFlyoutSeparator{};
         newTabFlyout.Items().Append(separatorItem);
 
@@ -2247,12 +2258,24 @@ namespace winrt::TerminalApp::implementation
 
     void TerminalPage::PersistState()
     {
+        if (const auto layout = _createWindowLayout(BuildStartupKind::Persist))
+        {
+            ApplicationState::SharedInstance().AppendPersistedWindowLayout(layout);
+        }
+    }
+
+    // Method Description:
+    // - Describes this window and its tabs in such a way that it can be opened again.
+    // Return Value:
+    // - null if there's nothing in this window.
+    WindowLayout TerminalPage::_createWindowLayout(const BuildStartupKind kind)
+    {
         // This method may be called for a window even if it hasn't had a tab yet or lost all of them.
         // We shouldn't persist such windows.
         const auto tabCount = _tabs.Size();
         if (_startupState != StartupState::Initialized || tabCount == 0)
         {
-            return;
+            return nullptr;
         }
 
         std::vector<ActionAndArgs> actions;
@@ -2260,14 +2283,14 @@ namespace winrt::TerminalApp::implementation
         for (auto tab : _tabs)
         {
             auto t = winrt::get_self<implementation::Tab>(tab);
-            auto tabActions = t->BuildStartupActions(BuildStartupKind::Persist);
+            auto tabActions = t->BuildStartupActions(kind);
             actions.insert(actions.end(), std::make_move_iterator(tabActions.begin()), std::make_move_iterator(tabActions.end()));
         }
 
         // Avoid persisting a window with zero tabs, because `BuildStartupActions` happened to return an empty vector.
         if (actions.empty())
         {
-            return;
+            return nullptr;
         }
 
         // if the focused tab was not the last tab, restore that
@@ -2318,7 +2341,11 @@ namespace winrt::TerminalApp::implementation
         RequestLaunchPosition.raise(*this, launchPosRequest);
         layout.InitialPosition(launchPosRequest.Position());
 
-        ApplicationState::SharedInstance().AppendPersistedWindowLayout(layout);
+        // If this window is restored, then its tabs still belong to the same group.
+        layout.Id(_tabGroupId);
+        layout.Name(_tabGroupName);
+
+        return layout;
     }
 
     // Method Description:
@@ -2345,6 +2372,7 @@ namespace winrt::TerminalApp::implementation
             }
         }
 
+        _saveTabGroup(true);
         CloseWindowRequested.raise(*this, nullptr);
     }
 
@@ -3758,6 +3786,10 @@ namespace winrt::TerminalApp::implementation
         }
 
         auto paneContent{ winrt::make<TerminalPaneContent>(profile, _terminalSettingsCache, control) };
+        if (newTerminalArgs && !existingConnection && !sourceTab)
+        {
+            winrt::get_self<TerminalPaneContent>(paneContent)->ResumeClaudeSession(newTerminalArgs.ClaudeSessionId());
+        }
 
         auto resultPane = std::make_shared<Pane>(paneContent);
 

@@ -15,6 +15,7 @@ namespace Microsoft.Terminal.Settings.Editor
         PERMANENT_OBSERVABLE_PROJECTED_SETTING(Boolean, ShowStatusBar);
         PERMANENT_OBSERVABLE_PROJECTED_SETTING(Boolean, ShowBuddy);
         PERMANENT_OBSERVABLE_PROJECTED_SETTING(Boolean, ClaudeRequestTitles);
+        PERMANENT_OBSERVABLE_PROJECTED_SETTING(Boolean, RememberClosedTabs);
 
         IInspectable CurrentClaudeNotifications;
         Windows.Foundation.Collections.IObservableVector<Microsoft.Terminal.Settings.Editor.EnumEntry> ClaudeNotificationsList { get; };

@@ -1021,6 +1021,86 @@
     <value>{0}, {1}, current tab</value>
     <comment>Tooltip and screen reader text of the tab that is currently shown. {0} is its title and {1} is what Claude is doing, for instance "Waiting for you"</comment>
   </data>
+  <data name="ClaudeSidebarTabGroupsHeader.Text" xml:space="preserve">
+    <value>Saved tab groups</value>
+    <comment>Header of the list of closed windows whose tabs can be opened again</comment>
+  </data>
+  <data name="ClaudeSidebarTabGroupsEmpty.Text" xml:space="preserve">
+    <value>When you close a window, its tabs are saved here.</value>
+    <comment>Shown if there are no saved tab groups</comment>
+  </data>
+  <data name="ClaudeSidebarSaveTabGroupButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Save this window's tabs</value>
+  </data>
+  <data name="ClaudeSidebarSaveTabGroupButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Save this window's tabs</value>
+  </data>
+  <data name="ClaudeSidebar_OneTab" xml:space="preserve">
+    <value>1 tab</value>
+    <comment>The number of tabs in a group</comment>
+  </data>
+  <data name="ClaudeSidebar_TabCount" xml:space="preserve">
+    <value>{0} tabs</value>
+    <comment>The number of tabs in a group. {0} is 0, or 2 and more</comment>
+  </data>
+  <data name="ClaudeSidebar_TabGroupDetails" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>{0} is the number of tabs, for instance "3 tabs". {1} is the time or date when they were saved, or "Open"</comment>
+  </data>
+  <data name="ClaudeSidebar_TabGroupIsOpen" xml:space="preserve">
+    <value>Open</value>
+    <comment>Adjective. Shown for a tab group that currently has a window</comment>
+  </data>
+  <data name="ClaudeSidebar_OpenTabGroup" xml:space="preserve">
+    <value>Open</value>
+    <comment>Verb. Menu item that opens a tab group</comment>
+  </data>
+  <data name="ClaudeSidebar_RenameTabGroup" xml:space="preserve">
+    <value>Rename...</value>
+    <comment>Menu item that renames a tab group</comment>
+  </data>
+  <data name="ClaudeSidebar_KeepTabGroup" xml:space="preserve">
+    <value>Name and keep...</value>
+    <comment>Menu item that gives a tab group a name. Without one it would be removed at some point</comment>
+  </data>
+  <data name="ClaudeSidebar_DeleteTabGroup" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Menu item that deletes a saved tab group</comment>
+  </data>
+  <data name="TabGroupsMenuItem" xml:space="preserve">
+    <value>Saved tab groups</value>
+    <comment>Menu item with a submenu that lists the tab groups</comment>
+  </data>
+  <data name="TabGroupsMenu_Save" xml:space="preserve">
+    <value>Save this window's tabs...</value>
+    <comment>Menu item that asks for a name and then saves the tabs of this window</comment>
+  </data>
+  <data name="TabGroupsMenu_Empty" xml:space="preserve">
+    <value>Nothing saved yet</value>
+    <comment>Disabled menu item, shown if there are no saved tab groups</comment>
+  </data>
+  <data name="TabGroupDialog_SaveTitle" xml:space="preserve">
+    <value>Save this window's tabs</value>
+    <comment>Title of a dialog that asks for the name of a tab group</comment>
+  </data>
+  <data name="TabGroupDialog_RenameTitle" xml:space="preserve">
+    <value>Name this tab group</value>
+    <comment>Title of a dialog that asks for the name of a tab group</comment>
+  </data>
+  <data name="TabGroupDialog.PrimaryButtonText" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="TabGroupDialog.CloseButtonText" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="TabGroupName.Header" xml:space="preserve">
+    <value>Name</value>
+    <comment>Label of a text box</comment>
+  </data>
+  <data name="TabGroupDescription.Text" xml:space="preserve">
+    <value>You can open the group again from the sidebar or the new tab menu. Its Claude Code sessions continue where they left off. The group is updated whenever you close this window.</value>
+    <comment>{Locked="Claude Code"}</comment>
+  </data>
   <data name="ClaudeStatus_Blocked" xml:space="preserve">
     <value>Waiting for you</value>
     <comment>What Claude is doing: It has a question or needs a permission</comment>

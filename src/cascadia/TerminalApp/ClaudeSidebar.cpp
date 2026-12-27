@@ -6,10 +6,12 @@
 #include "ClaudeSidebar.g.cpp"
 #include "ClaudeSidebarTab.g.cpp"
 #include "ClaudeSidebarSession.g.cpp"
+#include "ClaudeSidebarTabGroup.g.cpp"
 
 #include <array>
 
 using namespace winrt::Microsoft::Terminal::Control;
+using namespace winrt::Microsoft::Terminal::Settings::Model;
 using namespace winrt::Windows::Foundation::Collections;
 using namespace winrt::Windows::UI::Xaml;
 
@@ -152,9 +154,32 @@ namespace winrt::TerminalApp::implementation
         AccessibleName(winrt::hstring{ RS_fmt(L"ClaudeSidebar_SessionName", Title(), when.date, when.time) });
     }
 
+    ClaudeSidebarTabGroup::ClaudeSidebarTabGroup(const WindowLayout& group, const bool isOpen)
+    {
+        uint32_t tabs = 0;
+        for (const auto& action : group.TabLayout())
+        {
+            tabs += action.Action() == ShortcutAction::NewTab || action.Action() == ShortcutAction::OpenSettings;
+        }
+
+        // FILETIME counts from 1601, in units of 100 nanoseconds.
+        const auto time = (group.SavedAt() + 11644473600) * 10000000;
+        const auto when = _toLocalTime({ static_cast<DWORD>(time), static_cast<DWORD>(time >> 32) });
+        const auto count = tabs == 1 ? std::wstring{ RS_(L"ClaudeSidebar_OneTab") } : RS_fmt(L"ClaudeSidebar_TabCount", tabs);
+        const auto name = _toLabel(group.Name());
+        const auto title = _toLabel(group.Title());
+
+        Id(group.Id());
+        HasName(!name.empty());
+        Title(!name.empty() ? name : title);
+        Details(winrt::hstring{ RS_fmt(L"ClaudeSidebar_TabGroupDetails", count, isOpen ? RS_(L"ClaudeSidebar_TabGroupIsOpen") : winrt::hstring{ when.isToday ? when.time : when.date }) });
+        AccessibleName(winrt::hstring{ RS_fmt(L"ClaudeSidebar_TabName", Title(), Details()) + (name.empty() || title.empty() ? L"" : L"\n" + title) });
+    }
+
     ClaudeSidebar::ClaudeSidebar() :
         _tabs{ winrt::single_threaded_observable_vector<winrt::TerminalApp::ClaudeSidebarTab>() },
-        _sessions{ winrt::single_threaded_observable_vector<winrt::TerminalApp::ClaudeSidebarSession>() }
+        _sessions{ winrt::single_threaded_observable_vector<winrt::TerminalApp::ClaudeSidebarSession>() },
+        _tabGroups{ winrt::single_threaded_observable_vector<winrt::TerminalApp::ClaudeSidebarTabGroup>() }
     {
         InitializeComponent();
 
@@ -164,6 +189,8 @@ namespace winrt::TerminalApp::implementation
 
         _tabsList().ItemsSource(_tabs);
         _sessionsList().ItemsSource(_sessions);
+        Automation::AutomationProperties::SetLabeledBy(_tabGroupsList(), _tabGroupsHeader());
+        _tabGroupsList().ItemsSource(_tabGroups);
         _showDirectory();
     }
 
@@ -257,6 +284,37 @@ namespace winrt::TerminalApp::implementation
             _showDirectory();
         }
         _loadSessions();
+    }
+
+    // Method Description:
+    // - Shows the given tab groups.
+    // Arguments:
+    // - openIds: the IDs of those that already have a window.
+    void ClaudeSidebar::UpdateTabGroups(const IVectorView<WindowLayout>& groups, const IVectorView<winrt::hstring>& openIds)
+    {
+        // Same as in UpdateTabs: Leave the items alone that haven't changed.
+        uint32_t index = 0;
+        for (const auto& group : groups)
+        {
+            uint32_t unused;
+            const auto item = winrt::make<ClaudeSidebarTabGroup>(group, openIds.IndexOf(group.Id(), unused));
+            if (index == _tabGroups.Size())
+            {
+                _tabGroups.Append(item);
+            }
+            else if (const auto existing = _tabGroups.GetAt(index); existing.Id() != item.Id() || existing.AccessibleName() != item.AccessibleName())
+            {
+                _tabGroups.SetAt(index, item);
+            }
+            ++index;
+        }
+        while (_tabGroups.Size() > index)
+        {
+            _tabGroups.RemoveAtEnd();
+        }
+
+        _tabGroupsEmpty().Visibility(index == 0 ? Visibility::Visible : Visibility::Collapsed);
+        _tabGroupsList().Visibility(index == 0 ? Visibility::Collapsed : Visibility::Visible);
     }
 
     // Method Description:
@@ -430,5 +488,67 @@ namespace winrt::TerminalApp::implementation
         {
             ResumeRequested.raise(*this, item.Id());
         }
+    }
+
+    void ClaudeSidebar::_tabGroupClick(const winrt::IInspectable& /*sender*/, const Controls::ItemClickEventArgs& args)
+    {
+        if (const auto item = args.ClickedItem().try_as<winrt::TerminalApp::ClaudeSidebarTabGroup>())
+        {
+            TabGroupRequested.raise(*this, item.Id());
+        }
+    }
+
+    void ClaudeSidebar::_saveTabGroupClick(const winrt::IInspectable& /*sender*/, const RoutedEventArgs& /*args*/)
+    {
+        SaveTabGroupRequested.raise(*this, nullptr);
+    }
+
+    // This is raised for a right click, a long press, and the menu key.
+    void ClaudeSidebar::_tabGroupContextRequested(const UIElement& /*sender*/, const Input::ContextRequestedEventArgs& args)
+    {
+        const auto source = args.OriginalSource().try_as<FrameworkElement>();
+        if (!source)
+        {
+            return;
+        }
+
+        // With the keyboard it's the item's container, otherwise it's something in there.
+        auto item = _tabGroupsList().ItemFromContainer(source).try_as<winrt::TerminalApp::ClaudeSidebarTabGroup>();
+        if (!item)
+        {
+            item = source.DataContext().try_as<winrt::TerminalApp::ClaudeSidebarTabGroup>();
+        }
+        if (!item)
+        {
+            return;
+        }
+
+        const auto weakThis = get_weak();
+        const auto id = item.Id();
+        Controls::MenuFlyout menu;
+        const auto addItem = [&](const winrt::hstring& text, auto event) {
+            Controls::MenuFlyoutItem menuItem;
+            menuItem.Text(text);
+            menuItem.Click([weakThis, id, event](auto&&, auto&&) {
+                if (const auto strongThis = weakThis.get())
+                {
+                    ((*strongThis).*event).raise(*strongThis, id);
+                }
+            });
+            menu.Items().Append(menuItem);
+        };
+        addItem(RS_(L"ClaudeSidebar_OpenTabGroup"), &ClaudeSidebar::TabGroupRequested);
+        addItem(item.HasName() ? RS_(L"ClaudeSidebar_RenameTabGroup") : RS_(L"ClaudeSidebar_KeepTabGroup"), &ClaudeSidebar::RenameTabGroupRequested);
+        addItem(RS_(L"ClaudeSidebar_DeleteTabGroup"), &ClaudeSidebar::DeleteTabGroupRequested);
+
+        if (winrt::Windows::Foundation::Point point; args.TryGetPosition(source, point))
+        {
+            menu.ShowAt(source, point);
+        }
+        else
+        {
+            menu.ShowAt(source);
+        }
+        args.Handled(true);
     }
 }

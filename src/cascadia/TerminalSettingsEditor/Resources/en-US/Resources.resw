@@ -693,6 +693,14 @@
     <value>Sessions that were started with Remote Control do not get a title on their own. When enabled, Claudy types /rename into such a session once, after Claude has finished a turn, and only if you have not started to write something. Until then, the tab shows your first prompt.</value>
     <comment>{Locked="Claudy","Claude","/rename"}Presented near "Globals_ClaudeRequestTitles.Header".</comment>
   </data>
+  <data name="Globals_RememberClosedTabs.Header" xml:space="preserve">
+    <value>Remember the tabs of closed windows</value>
+    <comment>Header for a control to toggle whether the tabs of a window are saved when it is closed.</comment>
+  </data>
+  <data name="Globals_RememberClosedTabs.HelpText" xml:space="preserve">
+    <value>The last 10 are listed under "Saved tab groups" in the sidebar and in the menu next to the new tab button. Opening one also resumes the Claude Code sessions in it. Groups that you gave a name are always kept.</value>
+    <comment>{Locked="Claude Code"}Presented near "Globals_RememberClosedTabs.Header".</comment>
+  </data>
   <data name="Globals_ClaudeNotifications.Header" xml:space="preserve">
     <value>When Claude Code needs your attention</value>
     <comment>{Locked="Claude Code"}Header for a list of choices, which are the "Globals_ClaudeNotifications_" strings.</comment>

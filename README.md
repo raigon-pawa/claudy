@@ -42,12 +42,23 @@ Claude Code reports its own status to the terminal, so there are **no hooks to i
 
 - **Status bar** with the folder, the Git branch, what Claude is doing, and how many sessions are working or waiting. Click a count to jump to that session.
 - **Sidebar** with your open sessions, waiting ones first, and recent sessions in the current folder. Click one to resume it.
+- **Saved tab groups** (Windows). Close a window and get its tabs back later, with their Claude sessions. [How it works](#close-a-window-and-pick-it-up-later)
 - **Tab icons that show what's running.** A tab changes its icon while Claude Code runs in it, and sessions connected to Remote Control (`claude rc`) get a blue one.
 - **Titles for untitled sessions.** Sessions started with Remote Control don't get a title on their own. Claudy shows your first prompt instead, and asks Claude for a title with `/rename` after its next turn, unless you've started typing.
 - **A goose** in the status bar that walks while Claude works, honks when Claude needs you and naps the rest of the time. Click it to go to that session.
 - **Alerts** when a session you aren't looking at needs you or finishes. By default, Claudy flashes its taskbar button when its window is in the background. Windows notifications are optional.
 - **Claude tabs and splits** that open in the folder you're already in.
 - **Ready-made layouts** in the command palette: *Claude + shell* and *Two Claudes side by side*.
+
+### Close a window and pick it up later
+
+When you close a window, Claudy for Windows saves its tabs as a group, like a browser does. Open the group again from **Saved tab groups** in the sidebar or the new tab menu, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> for the last one you closed.
+
+- **You get back** the tabs and splits with their folders, names and colors, and the window's size and position. Each Claude Code session resumes where it left off, also if you had started it from a shell. The text in other terminals isn't saved, and neither are programs that were running in them.
+- **Name a group to keep it.** Use the save button in the sidebar, or right-click a group. Named groups stay until you delete them, and are updated when you close their window. Of the others, Claudy keeps the last 10.
+- **Crashes and restarts** are covered too: open windows are saved about once a minute.
+
+A window with a single tab is only saved if there's a Claude session in it. To save nothing but the groups you name, turn off **Remember the tabs of closed windows** in the settings.
 
 ### Comforts from Cmder (Windows)
 
@@ -120,6 +131,7 @@ All but the Flatpak and the AppImages work on every processor type. The Flatpak 
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | New Claude tab |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> | Split the pane with Claude |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> | Go to the next Claude tab |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> | Reopen the last closed tab group (Windows) |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> | Show or hide the sidebar |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Show or hide the status bar |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | Command palette |
@@ -140,6 +152,7 @@ The same options in `settings.json`:
 | `claudeNotifications` | `"none"`, `"taskbar"`, `"toast"` | `"taskbar"` |
 | `claudeRequestTitles` | `true`, `false` | `true` |
 | `showBuddy` | `true`, `false` | `true` |
+| `rememberClosedTabs` | `true`, `false` | `true` |
 
 Everything else follows the [Windows Terminal documentation](https://learn.microsoft.com/windows/terminal/).
 
@@ -149,7 +162,7 @@ Everything else follows the [Windows Terminal documentation](https://learn.micro
 
 Windows Terminal can't run on Linux, so this is an app of its own, written in Python with GTK 3 and VTE. It has everything under [See every session at a glance](#see-every-session-at-a-glance) and [Built for working with Claude](#built-for-working-with-claude), plus split panes, a command palette, search, dark and light colors, and its own settings dialog.
 
-It doesn't have the Cmder prompt and aliases, the drop-down window, profiles, or the many other settings of Windows Terminal. Alerts are desktop notifications by default. The [Linux guide](linux/README.md) covers its command line, settings, tests and packages.
+It doesn't have saved tab groups, the Cmder prompt and aliases, the drop-down window, profiles, or the many other settings of Windows Terminal. Alerts are desktop notifications by default. The [Linux guide](linux/README.md) covers its command line, settings, tests and packages.
 
 ## Build from source
 

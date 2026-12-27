@@ -20,6 +20,13 @@ static constexpr std::string_view TabLayoutKey{ "tabLayout" };
 static constexpr std::string_view InitialPositionKey{ "initialPosition" };
 static constexpr std::string_view InitialSizeKey{ "initialSize" };
 static constexpr std::string_view LaunchModeKey{ "launchMode" };
+static constexpr std::string_view TabGroupIdKey{ "id" };
+static constexpr std::string_view TabGroupNameKey{ "name" };
+static constexpr std::string_view TabGroupTitleKey{ "title" };
+static constexpr std::string_view TabGroupSavedAtKey{ "savedAt" };
+
+// How many groups without a name we remember. Those that the user gave a name are kept until they're deleted.
+static constexpr size_t MaxUnnamedTabGroups = 10;
 
 namespace Microsoft::Terminal::Settings::Model::JsonUtils
 {
@@ -36,6 +43,10 @@ namespace Microsoft::Terminal::Settings::Model::JsonUtils
             GetValueForKey(json, InitialPositionKey, layout->_InitialPosition);
             GetValueForKey(json, LaunchModeKey, layout->_LaunchMode);
             GetValueForKey(json, InitialSizeKey, layout->_InitialSize);
+            GetValueForKey(json, TabGroupIdKey, layout->_Id);
+            GetValueForKey(json, TabGroupNameKey, layout->_Name);
+            GetValueForKey(json, TabGroupTitleKey, layout->_Title);
+            GetValueForKey(json, TabGroupSavedAtKey, layout->_SavedAt);
 
             return *layout;
         }
@@ -53,6 +64,13 @@ namespace Microsoft::Terminal::Settings::Model::JsonUtils
             SetValueForKey(json, InitialPositionKey, val.InitialPosition());
             SetValueForKey(json, LaunchModeKey, val.LaunchMode());
             SetValueForKey(json, InitialSizeKey, val.InitialSize());
+            if (!val.Id().empty())
+            {
+                SetValueForKey(json, TabGroupIdKey, val.Id());
+                SetValueForKey(json, TabGroupNameKey, val.Name());
+                SetValueForKey(json, TabGroupTitleKey, val.Title());
+                SetValueForKey(json, TabGroupSavedAtKey, val.SavedAt());
+            }
 
             return json;
         }
@@ -311,6 +329,58 @@ namespace winrt::Microsoft::Terminal::Settings::Model::implementation
                 state->PersistedWindowLayouts = winrt::single_threaded_vector<Model::WindowLayout>();
             }
             state->PersistedWindowLayouts->Append(std::move(layout));
+        }
+
+        _throttler();
+    }
+
+    void ApplicationState::SaveTabGroup(const Model::WindowLayout& group)
+    {
+        if (!group || group.Id().empty())
+        {
+            return;
+        }
+
+        {
+            const auto state = _state.lock();
+
+            // This makes a new list, because somebody may be iterating over the current one.
+            std::vector<Model::WindowLayout> groups{ group };
+            size_t unnamed = group.Name().empty() ? 1 : 0;
+            if (state->SavedTabGroups && *state->SavedTabGroups)
+            {
+                for (const auto& existing : *state->SavedTabGroups)
+                {
+                    if (existing.Id() != group.Id() && (!existing.Name().empty() || ++unnamed <= MaxUnnamedTabGroups))
+                    {
+                        groups.emplace_back(existing);
+                    }
+                }
+            }
+            state->SavedTabGroups = winrt::single_threaded_vector(std::move(groups));
+        }
+
+        _throttler();
+    }
+
+    void ApplicationState::RemoveTabGroup(const hstring& id)
+    {
+        {
+            const auto state = _state.lock();
+            if (!state->SavedTabGroups || !*state->SavedTabGroups)
+            {
+                return;
+            }
+
+            std::vector<Model::WindowLayout> groups;
+            for (const auto& existing : *state->SavedTabGroups)
+            {
+                if (existing.Id() != id)
+                {
+                    groups.emplace_back(existing);
+                }
+            }
+            state->SavedTabGroups = winrt::single_threaded_vector(std::move(groups));
         }
 
         _throttler();

@@ -9,6 +9,7 @@ namespace TerminalApp
         Content,
         MovePane,
         Persist,
+        SavedTabs, // Like Persist, but without the text in the terminal.
     };
 
     runtimeclass BellEventArgs

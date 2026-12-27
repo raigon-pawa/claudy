@@ -185,6 +185,54 @@
                 </Grid>
             </DataTemplate>
 
+            <DataTemplate x:Key="TabGroupTemplate"
+                          x:DataType="local:ClaudeSidebarTabGroup">
+                <Grid AutomationProperties.Name="{x:Bind AccessibleName}"
+                      ColumnSpacing="8"
+                      ToolTipService.ToolTip="{x:Bind AccessibleName}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="16" />
+                        <!--  icon  -->
+                        <ColumnDefinition Width="*" />
+                        <!--  title and details  -->
+                    </Grid.ColumnDefinitions>
+
+                    <!--  A star if the user gave it a name, otherwise a clock. Same as in ClaudeTabGroups.cpp.  -->
+                    <Grid Grid.Column="0"
+                          Height="16"
+                          VerticalAlignment="Center"
+                          Background="{ThemeResource SidebarIconBackground}">
+                        <FontIcon AutomationProperties.AccessibilityView="Raw"
+                                  FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                  FontSize="12"
+                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                  Glyph="&#xE734;"
+                                  Visibility="{x:Bind HasName}" />
+                        <FontIcon AutomationProperties.AccessibilityView="Raw"
+                                  FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                  FontSize="12"
+                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                  Glyph="&#xE81C;"
+                                  Visibility="{x:Bind HasNoName}" />
+                    </Grid>
+
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center">
+                        <TextBlock AutomationProperties.AccessibilityView="Raw"
+                                   FontSize="13"
+                                   MaxLines="1"
+                                   Text="{x:Bind Title}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock AutomationProperties.AccessibilityView="Raw"
+                                   FontSize="12"
+                                   MaxLines="1"
+                                   Opacity="{ThemeResource SidebarSecondaryOpacity}"
+                                   Text="{x:Bind Details}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+            </DataTemplate>
+
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -262,6 +310,46 @@
                           SelectionMode="None"
                           Visibility="Collapsed">
                     <!--  The default ones would replay the entrance animation on every update.  -->
+                    <ListView.ItemContainerTransitions>
+                        <TransitionCollection />
+                    </ListView.ItemContainerTransitions>
+                </ListView>
+
+                <Grid>
+                    <TextBlock x:Name="_tabGroupsHeader"
+                               x:Uid="ClaudeSidebarTabGroupsHeader"
+                               Margin="12,16,48,4"
+                               Style="{StaticResource SectionHeaderStyle}" />
+                    <Button x:Uid="ClaudeSidebarSaveTabGroupButton"
+                            Width="28"
+                            Height="28"
+                            Margin="0,8,10,0"
+                            Padding="0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
+                            Click="_saveTabGroupClick">
+                        <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                  FontSize="12"
+                                  Glyph="&#xE74E;" />
+                    </Button>
+                </Grid>
+                <TextBlock x:Name="_tabGroupsEmpty"
+                           x:Uid="ClaudeSidebarTabGroupsEmpty"
+                           Style="{StaticResource EmptyTextStyle}" />
+                <ListView x:Name="_tabGroupsList"
+                          Margin="4,0,4,0"
+                          AllowFocusOnInteraction="True"
+                          ContextRequested="_tabGroupContextRequested"
+                          IsItemClickEnabled="True"
+                          ItemClick="_tabGroupClick"
+                          ItemContainerStyle="{StaticResource ListItemStyle}"
+                          ItemTemplate="{StaticResource TabGroupTemplate}"
+                          ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                          ScrollViewer.VerticalScrollMode="Disabled"
+                          SelectionMode="None"
+                          Visibility="Collapsed">
                     <ListView.ItemContainerTransitions>
                         <TransitionCollection />
                     </ListView.ItemContainerTransitions>

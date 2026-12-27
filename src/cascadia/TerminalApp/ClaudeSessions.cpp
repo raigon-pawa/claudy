@@ -367,6 +367,25 @@ static std::vector<ClaudeSessions::Session> _findSessions(const std::filesystem:
     return sessions;
 }
 
+bool ClaudeSessions::Exists(const std::wstring_view workingDirectory, const std::wstring_view id) noexcept
+{
+    try
+    {
+        const auto folder = _projectFolder(workingDirectory);
+        if (!folder.empty() && IsPlainGuid(id))
+        {
+            WIN32_FILE_ATTRIBUTE_DATA data{};
+            return GetFileAttributesExW((folder / (std::wstring{ id } + L".jsonl")).c_str(), GetFileExInfoStandard, &data) &&
+                   WI_IsFlagClear(data.dwFileAttributes, FILE_ATTRIBUTE_DIRECTORY) &&
+                   (data.nFileSizeLow || data.nFileSizeHigh);
+        }
+    }
+    catch (...)
+    {
+    }
+    return false;
+}
+
 std::wstring ClaudeSessions::LoadTitle(const std::wstring_view workingDirectory, const std::wstring_view id) noexcept
 {
     try

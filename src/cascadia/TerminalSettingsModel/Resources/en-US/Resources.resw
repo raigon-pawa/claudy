@@ -755,6 +755,12 @@
   <data name="NewClaudeTabCommandKey" xml:space="preserve">
     <value>New Claude Code tab</value>
   </data>
+  <data name="SaveTabGroupCommandKey" xml:space="preserve">
+    <value>Save this window's tabs as a group...</value>
+  </data>
+  <data name="ReopenTabGroupCommandKey" xml:space="preserve">
+    <value>Reopen the last closed tab group</value>
+  </data>
   <data name="CloseTab" xml:space="preserve">
     <value>Close tab</value>
   </data>

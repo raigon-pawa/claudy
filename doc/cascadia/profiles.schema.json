@@ -448,6 +448,7 @@
         "quit",
         "renameTab",
         "renameWindow",
+        "reopenTabGroup",
         "resetFontSize",
         "resizePane",
         "restoreLastClosed",
@@ -458,6 +459,7 @@
         "scrollToTop",
         "scrollUp",
         "scrollUpPage",
+        "saveTabGroup",
         "searchWeb",
         "selectAll",
         "sendInput",
@@ -2590,6 +2592,11 @@
         "claudeRequestTitles": {
           "default": true,
           "description": "When set to true, Claudy types \"/rename\" into a Claude Code session that has no title. This happens once per session, after a turn has finished, and only if nothing was typed since the last prompt.",
+          "type": "boolean"
+        },
+        "rememberClosedTabs": {
+          "default": true,
+          "description": "When set to true, the tabs of a window are saved when it's closed, so that you can open them again. Claudy keeps the last 10 of these groups, and all that you gave a name.",
           "type": "boolean"
         },
         "claudeNotifications": {

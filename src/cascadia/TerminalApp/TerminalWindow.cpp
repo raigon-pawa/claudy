@@ -165,6 +165,7 @@ namespace winrt::TerminalApp::implementation
             // layout will only ever be non-null if there were >0 tabs persisted in
             // .TabLayout(). We can re-evaluate that as a part of TODO: GH#12633
             _root->SetStartupActions(wil::to_vector(layout.TabLayout()));
+            _root->SetTabGroup(layout.Id(), layout.Name());
         }
         else if (_appArgs)
         {
@@ -195,6 +196,7 @@ namespace winrt::TerminalApp::implementation
         // case of a tear-out / reattach. GH#16050
         if (!_hasCommandLineArguments &&
             _initialContentArgs.empty() &&
+            !LoadPersistedLayout() &&
             _gotSettingsStartupActions)
         {
             _root->SetStartupActions(_settingsStartupArgs);
@@ -257,6 +259,14 @@ namespace winrt::TerminalApp::implementation
         if (_root)
         {
             _root->PersistState();
+        }
+    }
+
+    void TerminalWindow::SaveTabGroupOnExit()
+    {
+        if (_root)
+        {
+            _root->SaveTabGroupOnExit();
         }
     }
 
@@ -1050,6 +1060,16 @@ namespace winrt::TerminalApp::implementation
 
         const auto args = _contentStringToActions(content, true);
         _initialContentArgs = wil::to_vector(args);
+    }
+
+    // Method Description:
+    // - Makes this window look like the one that was saved. Used to open a tab group.
+    void TerminalWindow::SetStartupLayout(const WindowLayout& layout)
+    {
+        if (layout && layout.TabLayout() && layout.TabLayout().Size() > 0)
+        {
+            _cachedLayout = layout;
+        }
     }
 
     // Method Description:

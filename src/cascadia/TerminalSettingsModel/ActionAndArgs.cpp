@@ -106,6 +106,8 @@ static constexpr std::string_view ToggleStatusBarKey{ "toggleStatusBar" };
 static constexpr std::string_view NextClaudeTabKey{ "nextClaudeTab" };
 static constexpr std::string_view SplitClaudeKey{ "splitClaude" };
 static constexpr std::string_view NewClaudeTabKey{ "newClaudeTab" };
+static constexpr std::string_view SaveTabGroupKey{ "saveTabGroup" };
+static constexpr std::string_view ReopenTabGroupKey{ "reopenTabGroup" };
 
 static constexpr std::string_view ActionKey{ "action" };
 

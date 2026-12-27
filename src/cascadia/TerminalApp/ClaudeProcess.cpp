@@ -105,6 +105,65 @@ bool ClaudeProcess::IsRemoteControlCommandline(const wchar_t* const commandline)
     return command == L"remote-control" || command == L"rc";
 }
 
+// Returns true if this is the name or path of Claude Code.
+static bool _isClaudeExecutable(std::wstring_view path)
+{
+    if (const auto pos = path.find_last_of(L"\\/"); pos != std::wstring_view::npos)
+    {
+        path.remove_prefix(pos + 1);
+    }
+    return til::equals_insensitive_ascii(path, std::wstring_view{ L"claude" }) ||
+           til::equals_insensitive_ascii(path, std::wstring_view{ L"claude.exe" }) ||
+           til::equals_insensitive_ascii(path, std::wstring_view{ L"claude.cmd" });
+}
+
+std::optional<std::wstring> ClaudeProcess::ResumeCommandline(std::wstring_view commandline, const std::wstring_view sessionId, const bool isRoot)
+{
+    static constexpr std::wstring_view option{ L" --resume " };
+    static constexpr size_t guidLength = 36;
+
+    // It's already there if this terminal was opened from a saved tab group.
+    if (commandline.size() > option.size() + guidLength)
+    {
+        const auto rest = commandline.substr(0, commandline.size() - option.size() - guidLength);
+        if (commandline.substr(rest.size(), option.size()) == option && ClaudeSessions::IsPlainGuid(commandline.substr(commandline.size() - guidLength)))
+        {
+            commandline = rest;
+        }
+    }
+
+    const std::wstring copy{ commandline };
+    auto argc = 0;
+    const wil::unique_hlocal_ptr<PWSTR[]> argv{ copy.empty() ? nullptr : CommandLineToArgvW(copy.c_str(), &argc) };
+
+    if (isRoot)
+    {
+        // Leave the arguments away, because there may be a prompt.
+        const std::wstring_view executable{ argv && argc > 0 && _isClaudeExecutable(argv[0]) ? argv[0] : L"claude.exe" };
+        return fmt::format(FMT_COMPILE(L"\"{}\"{}{}"), executable, option, sessionId);
+    }
+
+    // For instance "cmd.exe /k claude"
+    for (auto i = 1; argv && i < argc; ++i)
+    {
+        const std::wstring_view argument{ argv[i] };
+        if (_isClaudeExecutable(argument))
+        {
+            if (i == argc - 1 && commandline.ends_with(argument))
+            {
+                return fmt::format(FMT_COMPILE(L"{}{}{}"), commandline, option, sessionId);
+            }
+            return std::nullopt;
+        }
+        // For instance "pwsh.exe -NoExit -Command "claude --model opus""
+        if (const auto end = argument.find(L' '); end != std::wstring_view::npos && _isClaudeExecutable(argument.substr(0, end)))
+        {
+            return std::nullopt;
+        }
+    }
+    return std::wstring{};
+}
+
 static std::wstring _getString(const JsonObject& object, const winrt::hstring& key)
 {
     if (object.HasKey(key))
@@ -217,6 +276,8 @@ static ClaudeProcess::Info _find(const DWORD rootId, const std::wstring& rootNam
 
         if (ClaudeProcess::Info info; _tryProcess(item.process, handle.get(), creationTime, folder, info))
         {
+            info.isRoot = i == 0;
+            info.isResumable = ClaudeSessions::Exists(info.workingDirectory, info.sessionId);
             return info;
         }
 

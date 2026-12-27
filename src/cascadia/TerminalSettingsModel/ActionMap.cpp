@@ -167,6 +167,8 @@ namespace winrt::Microsoft::Terminal::Settings::Model::implementation
                 { ShortcutAction::NextClaudeTab, USES_RESOURCE(L"NextClaudeTabCommandKey") },
                 { ShortcutAction::SplitClaude, USES_RESOURCE(L"SplitClaudeCommandKey") },
                 { ShortcutAction::NewClaudeTab, USES_RESOURCE(L"NewClaudeTabCommandKey") },
+                { ShortcutAction::SaveTabGroup, USES_RESOURCE(L"SaveTabGroupCommandKey") },
+                { ShortcutAction::ReopenTabGroup, USES_RESOURCE(L"ReopenTabGroupCommandKey") },
             };
         }();
 

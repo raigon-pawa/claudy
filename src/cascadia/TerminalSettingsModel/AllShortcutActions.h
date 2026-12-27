@@ -118,7 +118,9 @@
     ON_ALL_ACTIONS(ToggleStatusBar)         \
     ON_ALL_ACTIONS(NextClaudeTab)           \
     ON_ALL_ACTIONS(SplitClaude)             \
-    ON_ALL_ACTIONS(NewClaudeTab)
+    ON_ALL_ACTIONS(NewClaudeTab)            \
+    ON_ALL_ACTIONS(SaveTabGroup)            \
+    ON_ALL_ACTIONS(ReopenTabGroup)
 
 #define ALL_SHORTCUT_ACTIONS_WITH_ARGS             \
     ON_ALL_ACTIONS_WITH_ARGS(AdjustFontSize)       \

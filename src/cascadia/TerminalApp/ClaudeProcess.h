@@ -13,9 +13,16 @@ namespace ClaudeProcess
     {
         bool isRunning = false;
         bool isRemote = false; // It's connected to Remote Control, or it's the server that is started by "claude rc".
+        bool isRoot = false; // It's the given process itself, and not something that was started in there.
+        bool isResumable = false; // The session can be continued with "claude --resume", after this process is gone.
         std::wstring sessionId; // A plain GUID or empty.
         std::wstring workingDirectory;
     };
+
+    // Returns the command line for a new terminal that continues the given session, if the current one runs the command line
+    // that was given. isRoot is the one in Info. Returns an empty string if the session has to be resumed from within the shell,
+    // and nullopt if the command line starts Claude Code in a way that we can't change. The session ID must be a plain GUID.
+    std::optional<std::wstring> ResumeCommandline(std::wstring_view commandline, std::wstring_view sessionId, bool isRoot);
 
     // Returns true if this is how "claude rc" is called.
     bool IsRemoteControlCommandline(const wchar_t* commandline);

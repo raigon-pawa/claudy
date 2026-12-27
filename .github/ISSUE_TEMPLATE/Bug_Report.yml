@@ -14,7 +14,7 @@ body:
     attributes:
       label: Claudy version
       description: Shown under About in the drop-down menu
-      placeholder: 0.2.0 (Windows Terminal 1.25.3551.0)
+      placeholder: 0.3.0 (Windows Terminal 1.25.3551.0)
     validations:
       required: true
   - type: input

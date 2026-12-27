@@ -27,6 +27,10 @@ namespace ClaudeSessions
     // Claude Code's own folder, usually .claude in the user's profile. Empty if there's none.
     std::filesystem::path ConfigFolder();
 
+    // Returns true if there's something in the given session that can be resumed. A session is only stored once it has a prompt.
+    // This looks for a file. It never throws.
+    bool Exists(std::wstring_view workingDirectory, std::wstring_view id) noexcept;
+
     // Returns the title of a single session, or its first prompt if it has none. It's empty if there's neither.
     // This reads a file. Don't call it on the UI thread. It never throws.
     std::wstring LoadTitle(std::wstring_view workingDirectory, std::wstring_view id) noexcept;

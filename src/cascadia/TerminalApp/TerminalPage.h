@@ -122,6 +122,8 @@ namespace winrt::TerminalApp::implementation
         safe_void_coroutine RequestQuit();
         safe_void_coroutine CloseWindow();
         void PersistState();
+        void SetTabGroup(const winrt::hstring& id, const winrt::hstring& name);
+        void SaveTabGroupOnExit();
         float ClaudeUiSize(bool widthOrHeight) const;
         static winrt::Windows::Foundation::Size ClaudeUiLaunchSize(const Microsoft::Terminal::Settings::Model::GlobalAppSettings& settings);
         std::vector<IPaneContent> Panes() const;
@@ -582,6 +584,32 @@ namespace winrt::TerminalApp::implementation
         SafeDispatcherTimer _claudeProcessTimer;
         bool _claudeProcessesPending{ false };
         bool _claudeTitlePending{ false };
+
+        // These are defined in ClaudeTabGroups.cpp
+        winrt::hstring _tabGroupId; // Empty until this window's tabs are saved for the first time.
+        winrt::hstring _tabGroupName; // Empty unless the user chose one.
+        winrt::hstring _lastSavedTabGroup;
+        bool _tabGroupClosed{ false };
+        SafeDispatcherTimer _tabGroupTimer;
+
+        static std::vector<winrt::weak_ref<TerminalPage>>& _allPages();
+        void _initializeTabGroups();
+        Microsoft::Terminal::Settings::Model::WindowLayout _createWindowLayout(TerminalApp::BuildStartupKind kind);
+        void _saveTabGroup(bool isClosing);
+        void _forgetTabGroup();
+        void _refreshClaudeSessions();
+        std::vector<winrt::com_ptr<TerminalPaneContent>> _terminalContents() const;
+        winrt::hstring _tabGroupTitle() const;
+        bool _isUntouchedWindow() const;
+        static void _tabGroupsChanged();
+        static winrt::com_ptr<TerminalPage> _findTabGroupWindow(const winrt::hstring& id);
+        void _openTabGroup(winrt::hstring id);
+        bool _reopenTabGroup();
+        void _deleteTabGroup(const winrt::hstring& id);
+        safe_void_coroutine _showTabGroupDialog(winrt::hstring id);
+        void _updateSidebarTabGroups();
+        Windows::UI::Xaml::Controls::MenuFlyoutSubItem _createTabGroupsMenu();
+        void _fillTabGroupsMenu(const Windows::UI::Xaml::Controls::MenuFlyoutSubItem& menu);
 
         struct ClaudeAlert;
 

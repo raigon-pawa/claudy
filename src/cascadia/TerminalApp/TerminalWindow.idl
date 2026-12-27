@@ -55,6 +55,7 @@ namespace TerminalApp
 
         Int32 SetStartupCommandline(CommandlineArgs args);
         void SetStartupContent(String json, Windows.Foundation.IReference<Windows.Foundation.Rect> bounds);
+        void SetStartupLayout(Microsoft.Terminal.Settings.Model.WindowLayout layout);
         void SetStartupActions(Windows.Foundation.Collections.IVector<Microsoft.Terminal.Settings.Model.ActionAndArgs> actions);
         Int32 ExecuteCommandline(CommandlineArgs args);
 
@@ -62,6 +63,7 @@ namespace TerminalApp
         void HandoffToElevated();
 
         void PersistState();
+        void SaveTabGroupOnExit();
 
         Windows.UI.Xaml.UIElement GetRoot();
         IVector<IPaneContent> Panes { get; };

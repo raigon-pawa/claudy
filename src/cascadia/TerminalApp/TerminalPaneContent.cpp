@@ -6,6 +6,7 @@
 
 #include <mmsystem.h>
 
+#include "ClaudeSessions.h"
 #include "Tab.h"
 #include "TerminalSettingsCache.h"
 #include "../../types/inc/utils.hpp"
@@ -49,6 +50,28 @@ namespace winrt::TerminalApp::implementation
         _controlEvents._ProgramStatusChanged = _control.ProgramStatusChanged(winrt::auto_revoke, { get_weak(), &TerminalPaneContent::_controlProgramStatusChanged });
         _controlEvents._ReadOnlyChanged = _control.ReadOnlyChanged(winrt::auto_revoke, { get_weak(), &TerminalPaneContent::_controlReadOnlyChanged });
         _controlEvents._FocusFollowMouseRequested = _control.FocusFollowMouseRequested(winrt::auto_revoke, { get_weak(), &TerminalPaneContent::_controlFocusFollowMouseRequested });
+
+        _controlEvents._CharSent = _control.CharSent(winrt::auto_revoke, [weakThis{ get_weak() }](auto&&, auto&&) {
+            if (const auto self{ weakThis.get() })
+            {
+                self->_hasUserInput = true;
+            }
+        });
+        _controlEvents._KeySent = _control.KeySent(winrt::auto_revoke, [weakThis{ get_weak() }](auto&&, const KeySentEventArgs& args) {
+            // Ignore the modifiers, because they may turn out to be a part of one of our shortcuts.
+            const auto key = args.VKey();
+            const auto isModifier = (key >= VK_SHIFT && key <= VK_MENU) || (key >= VK_LSHIFT && key <= VK_RMENU) || key == VK_LWIN || key == VK_RWIN || key == VK_CAPITAL;
+            if (const auto self{ weakThis.get() }; self && args.KeyDown() && !isModifier)
+            {
+                self->_hasUserInput = true;
+            }
+        });
+        _controlEvents._StringSent = _control.StringSent(winrt::auto_revoke, [weakThis{ get_weak() }](auto&&, auto&&) {
+            if (const auto self{ weakThis.get() })
+            {
+                self->_hasUserInput = true;
+            }
+        });
     }
     void TerminalPaneContent::_removeControlEvents()
     {
@@ -149,6 +172,7 @@ namespace winrt::TerminalApp::implementation
         _isClaudeRunning = info.isRunning || (isReported && !_isClaudeLocal);
         _isClaudeRemote = info.isRemote;
         _claudeSessionId = info.sessionId;
+        SetClaudeProcess(info);
 
         if (const winrt::hstring newTitle{ IsClaudeUntitled() ? title : std::wstring_view{} }; _claudeTitle != newTitle)
         {
@@ -192,6 +216,86 @@ namespace winrt::TerminalApp::implementation
             _claudeTitleRequested = true;
         }
         return false;
+    }
+
+    // Method Description:
+    // - Remembers which session has to be resumed if this terminal is closed and then opened again.
+    //   Unlike UpdateClaudeProcess, it doesn't change anything that's visible.
+    void TerminalPaneContent::SetClaudeProcess(const ClaudeProcess::Info& info)
+    {
+        _claudeProcess = info;
+        if (!info.sessionId.empty())
+        {
+            _claudeSessionToResume.clear();
+        }
+    }
+
+    // Method Description:
+    // - Returns true if there's a Claude Code in this terminal whose session can be resumed later on.
+    bool TerminalPaneContent::HasResumableClaude() const noexcept
+    {
+        return (_claudeProcess.isRunning && _claudeProcess.isResumable) || !_claudeSessionToResume.empty();
+    }
+
+    // Method Description:
+    // - Tells the shell in this terminal to resume the given session, as soon as it's running.
+    //   It's typed into the shell, so that you get back to it once you leave Claude Code. Just like before.
+    void TerminalPaneContent::ResumeClaudeSession(const winrt::hstring& sessionId)
+    {
+        // This may come from a file, and it's going to be a part of a command.
+        if (ClaudeSessions::IsPlainGuid(sessionId))
+        {
+            _claudeSessionToResume = sessionId;
+            _claudeResumePending = true;
+        }
+    }
+
+    // Method Description:
+    // - Returns true if this is a profile's shell that nobody has used yet.
+    bool TerminalPaneContent::IsUntouched() const
+    {
+        return !_hasUserInput && !_isClaudeRunning && !HasResumableClaude() && !_isDefTermSession &&
+               _connectionState <= ConnectionState::Connected &&
+               _profile.Source() != ClaudeCodeProfileSource &&
+               _control.Settings().Commandline() == _profile.Commandline();
+    }
+
+    // Method Description:
+    // - Changes the arguments for a new terminal such that it resumes the session that's open in this one.
+    void TerminalPaneContent::_addClaudeSession(const NewTerminalArgs& args) const
+    {
+        if (!_claudeProcess.isRunning || !_claudeProcess.isResumable)
+        {
+            if (!_claudeSessionToResume.empty())
+            {
+                args.ClaudeSessionId(winrt::hstring{ _claudeSessionToResume });
+            }
+            return;
+        }
+
+        // Claude Code only finds its sessions in the folder that they belong to.
+        args.StartingDirectory(winrt::hstring{ _claudeProcess.workingDirectory });
+
+        // Keep what the profile says, for instance which model to use.
+        const auto commandline = args.Commandline();
+        const std::wstring profileCommandline{ _profile.Commandline() };
+        const auto startedByProfile = commandline == profileCommandline || til::starts_with(std::wstring_view{ commandline }, std::wstring_view{ profileCommandline + L" --resume " });
+        if (_claudeProcess.isRoot && (_profile.Source() == ClaudeCodeProfileSource || startedByProfile))
+        {
+            args.Commandline(winrt::hstring{ L"--resume " + _claudeProcess.sessionId });
+            args.AppendCommandLine(true);
+        }
+        else if (const auto resume = ClaudeProcess::ResumeCommandline(commandline, _claudeProcess.sessionId, _claudeProcess.isRoot))
+        {
+            if (resume->empty())
+            {
+                args.ClaudeSessionId(winrt::hstring{ _claudeProcess.sessionId });
+            }
+            else
+            {
+                args.Commandline(winrt::hstring{ *resume });
+            }
+        }
     }
 
     Windows::Foundation::IReference<winrt::Windows::UI::Color> TerminalPaneContent::TabColor() const noexcept
@@ -256,8 +360,13 @@ namespace winrt::TerminalApp::implementation
             {
                 args.SessionId(id);
             }
+            _addClaudeSession(args);
             break;
         }
+        case BuildStartupKind::None:
+        case BuildStartupKind::SavedTabs:
+            _addClaudeSession(args);
+            break;
         default:
             break;
         }
@@ -374,6 +483,10 @@ namespace winrt::TerminalApp::implementation
         }
 
         const auto previousConnectionState = std::exchange(_connectionState, newConnectionState);
+        if (newConnectionState == ConnectionState::Connected && std::exchange(_claudeResumePending, false))
+        {
+            _control.RawWriteString(winrt::hstring{ L"claude --resume " + _claudeSessionToResume + L"\r" });
+        }
         if (newConnectionState < ConnectionState::Closed)
         {
             // Pane doesn't care if the connection isn't entering a terminal state.

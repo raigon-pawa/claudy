@@ -290,8 +290,9 @@ namespace winrt::TerminalApp::implementation
         args.Handled(true);
     }
 
-    // The pages of all windows. They share one UI thread.
-    static std::vector<winrt::weak_ref<TerminalPage>>& _allPages()
+    // Method Description:
+    // - Returns the pages of all windows. They share one UI thread.
+    std::vector<winrt::weak_ref<TerminalPage>>& TerminalPage::_allPages()
     {
         static std::vector<winrt::weak_ref<TerminalPage>> pages;
         return pages;
@@ -374,6 +375,7 @@ namespace winrt::TerminalApp::implementation
             }
         });
 
+        _initializeTabGroups();
         _applyClaudeSettings();
     }
 
@@ -537,6 +539,7 @@ namespace winrt::TerminalApp::implementation
         if (_isClaudeSidebarVisible())
         {
             _claudeSidebar.UpdateTabs(_tabs.GetView(), _GetFocusedTab());
+            _updateSidebarTabGroups();
         }
 
         _updateClaudeDirectory();
@@ -788,6 +791,30 @@ namespace winrt::TerminalApp::implementation
             if (page && _isSessionId(sessionId))
             {
                 page->_openClaudeTab(L"--resume " + sessionId);
+            }
+        });
+        sidebar.TabGroupRequested([weakThis](auto&&, const winrt::hstring& id) {
+            if (const auto page{ weakThis.get() })
+            {
+                page->_openTabGroup(id);
+            }
+        });
+        sidebar.SaveTabGroupRequested([weakThis](auto&&, auto&&) {
+            if (const auto page{ weakThis.get() })
+            {
+                page->_showTabGroupDialog(winrt::hstring{});
+            }
+        });
+        sidebar.RenameTabGroupRequested([weakThis](auto&&, const winrt::hstring& id) {
+            if (const auto page{ weakThis.get() })
+            {
+                page->_showTabGroupDialog(id);
+            }
+        });
+        sidebar.DeleteTabGroupRequested([weakThis](auto&&, const winrt::hstring& id) {
+            if (const auto page{ weakThis.get() })
+            {
+                page->_deleteTabGroup(id);
             }
         });
         sidebar.CloseRequested([weakThis](auto&&, auto&&) {

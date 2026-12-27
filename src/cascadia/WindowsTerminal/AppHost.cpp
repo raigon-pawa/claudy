@@ -137,6 +137,11 @@ void AppHost::_HandleCommandlineArgs(const winrt::TerminalApp::WindowRequestedAr
         _windowLogic.SetStartupContent(content, windowArgs.InitialBounds());
         _launchShowWindowCommand = SW_NORMAL;
     }
+    else if (const auto layout = windowArgs.StartupLayout())
+    {
+        _windowLogic.SetStartupLayout(layout);
+        _launchShowWindowCommand = SW_NORMAL;
+    }
     else if (const auto actions = windowArgs.StartupActions(); actions && actions.Size() > 0)
     {
         _windowLogic.SetStartupActions(actions);

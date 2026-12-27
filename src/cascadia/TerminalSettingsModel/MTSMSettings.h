@@ -76,7 +76,8 @@ Author(s):
     X(bool, ShowClaudeSidebar, "showClaudeSidebar", false)                                                                                                                                            \
     X(Model::ClaudeNotificationStyle, ClaudeNotifications, "claudeNotifications", Model::ClaudeNotificationStyle::Taskbar)                                                                            \
     X(bool, ClaudeRequestTitles, "claudeRequestTitles", true)                                                                                                                                         \
-    X(bool, ShowBuddy, "showBuddy", true)
+    X(bool, ShowBuddy, "showBuddy", true)                                                                                                                                                             \
+    X(bool, RememberClosedTabs, "rememberClosedTabs", true)
 
 // Also add these settings to:
 // * Profile.idl
